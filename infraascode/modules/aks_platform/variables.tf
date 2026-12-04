@@ -24,7 +24,7 @@ variable "acr_name" {
 variable "acr_sku" {
   description = "SKU for the Azure Container Registry."
   type        = string
-  default     = "Premium"
+  default     = "Basic"
 }
 
 variable "aks_cluster_name" {
@@ -69,7 +69,7 @@ variable "aks_system_node_max_count" {
 variable "aks_system_vm_size" {
   description = "Virtual machine SKU for the AKS system node pool."
   type        = string
-  default     = "Standard_D4s_v5"
+  default     = "Standard_B2s"
 }
 
 variable "azure_monitor_workspace_id" {

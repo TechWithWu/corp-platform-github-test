@@ -40,7 +40,7 @@ variable "sql_admin_username" {
 variable "sql_database_sku" {
   description = "Performance SKU for the Azure SQL Database."
   type        = string
-  default     = "S0"
+  default     = "Basic"
 }
 
 variable "sql_entra_admin_login" {

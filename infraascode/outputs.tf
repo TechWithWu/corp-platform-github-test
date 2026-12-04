@@ -9,12 +9,12 @@
 
 output "resource_group_bu_shared_name" {
   description = "Name of the resource group hosting shared resources."
-  value       = module.shared_platform.resource_group_name
+  value       = module.aks_platform.resource_group_name
 }
 
 output "resource_group_bu_shared_id" {
   description = "Resource ID of the shared resource group."
-  value       = module.shared_platform.resource_group_id
+  value       = module.aks_platform.resource_group_id
 }
 
 output "resource_group_bu_eshop_name" {
@@ -52,17 +52,17 @@ output "subnet_bu_shared_id" {
 
 output "aks_cluster_name" {
   description = "Name of the AKS managed cluster."
-  value       = module.shared_platform.aks_cluster_name
+  value       = module.aks_platform.aks_cluster_name
 }
 
 output "aks_cluster_id" {
   description = "Resource ID of the AKS managed cluster."
-  value       = module.shared_platform.aks_cluster_id
+  value       = module.aks_platform.aks_cluster_id
 }
 
 output "aks_kubelet_identity_object_id" {
   description = "Object ID of the AKS kubelet managed identity granted AcrPull role."
-  value       = module.shared_platform.aks_kubelet_identity_object_id
+  value       = module.aks_platform.aks_kubelet_identity_object_id
 }
 
 ###############################################################################
@@ -71,17 +71,17 @@ output "aks_kubelet_identity_object_id" {
 
 output "acr_name" {
   description = "Name of the Azure Container Registry."
-  value       = module.shared_platform.acr_name
+  value       = module.aks_platform.acr_name
 }
 
 output "acr_id" {
   description = "Resource ID of the Azure Container Registry."
-  value       = module.shared_platform.acr_id
+  value       = module.aks_platform.acr_id
 }
 
 output "acr_login_server" {
   description = "Login server endpoint for the Azure Container Registry (e.g., cr***.azurecr.io)."
-  value       = module.shared_platform.acr_login_server
+  value       = module.aks_platform.acr_login_server
 }
 
 ###############################################################################

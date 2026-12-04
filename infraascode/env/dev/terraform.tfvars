@@ -23,14 +23,14 @@ aks_kubernetes_version    = "1.30"
 aks_system_node_count     = 2
 aks_system_node_min_count = 2
 aks_system_node_max_count = 5
-aks_system_vm_size        = "Standard_D4s_v5"
+aks_system_vm_size        = "Standard_B2s"
 
 # Container Registry
-acr_sku = "Premium"
+acr_sku = "Basic"
 
 # Azure SQL Server & Database
 sql_admin_username = "sqladmin"
-sql_database_sku   = "S0"
+sql_database_sku   = "Basic"
 
 # Argo CD Configuration
 argocd_helm_chart_version  = "7.8.2"

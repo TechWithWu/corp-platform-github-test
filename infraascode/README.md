@@ -27,7 +27,7 @@ infraascode/
     │   ├── main.tf
     │   ├── variables.tf
     │   └── outputs.tf
-    ├── shared_platform/       # rg_bu_shared, AKS (AVM + Cilium), ACR (AVM), AcrPull RBAC
+    ├── aks_platform/          # rg_bu_shared, AKS (AVM + Cilium), ACR (AVM), AcrPull RBAC
     │   ├── main.tf
     │   ├── variables.tf
     │   └── outputs.tf
@@ -64,7 +64,7 @@ rg_bu_eshop:
 |---|---|---|---|
 | **Virtual Network** | `Azure/avm-res-network-virtualnetwork/azurerm` | `~> 0.8.0` | Provisions the AKS VNet and node subnet |
 | **Container Registry** | `Azure/avm-res-containerregistry-registry/azurerm` | `~> 0.4.0` | Secure registry with `admin_enabled = false` |
-| **AKS Cluster** | `Azure/avm-res-containerservice-managedcluster/azurerm` | `~> 0.3.0` | Managed Kubernetes with Cilium eBPF and Azure CNI Overlay |
+| **AKS Cluster** | `Azure/avm-res-containerservice-managedcluster/azurerm` | `~> 0.3.0` | Managed Kubernetes with Cilium eBPF, Azure CNI Overlay, and Free control-plane tier |
 | **Key Vault** | `Azure/avm-res-keyvault-vault/azurerm` | `~> 0.9.0` | Secret store with RBAC auth and public endpoint |
 | **Azure Provider** | `hashicorp/azurerm` | `~> 4.35` | Core Azure resource lifecycle provider |
 | **AzAPI Provider** | `Azure/azapi` | `~> 2.12` | Manages Azure Service Connector (Microsoft.ServiceLinker) |
@@ -99,6 +99,10 @@ rg_bu_eshop:
 
 ### 5. Argo CD Installation
 - Installed via official Helm chart (`https://argoproj.github.io/argo-helm`) into dedicated namespace `argocd`.
+
+### 6. Cost-optimized SKUs
+- ACR uses **Basic**, Azure SQL uses **Basic** (2 GB limit), and Key Vault uses **Standard**.
+- AKS uses the **Free** control-plane tier with **Standard_B2s** system nodes.
 
 ---
 

@@ -1,3 +1,4 @@
+# AKS platform outputs
 output "resource_group_name" {
   description = "Name of rg_bu_shared."
   value       = azurerm_resource_group.rg_bu_shared.name

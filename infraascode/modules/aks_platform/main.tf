@@ -1,10 +1,10 @@
 ###############################################################################
-# Shared Platform Sub-Module
+# AKS Platform Sub-Module
 # Provisions Resource Group rg_bu_shared, AVM ACR, AVM AKS (Cilium),
 # AcrPull RBAC assignment, and Passwordless Service Connector to ACR
 ###############################################################################
 
-# 1. Resource Group for Shared Platform
+# 1. Resource Group for AKS Platform
 resource "azurerm_resource_group" "rg_bu_shared" {
   name     = var.resource_group_name
   location = var.location
@@ -47,6 +47,8 @@ module "aks" {
     network_data_plane  = "cilium"
     network_policy      = "cilium"
   }
+
+  sku_tier = "Free"
 
   monitor_metrics = var.azure_monitor_workspace_id != null ? {
     annotations_allowed = ""

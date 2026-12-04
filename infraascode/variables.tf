@@ -110,7 +110,7 @@ variable "aks_system_node_max_count" {
 variable "aks_system_vm_size" {
   description = "Virtual machine SKU for the AKS system node pool."
   type        = string
-  default     = "Standard_D4s_v5"
+  default     = "Standard_B2s"
 }
 
 ###############################################################################
@@ -120,7 +120,7 @@ variable "aks_system_vm_size" {
 variable "acr_sku" {
   description = "SKU for the Azure Container Registry."
   type        = string
-  default     = "Premium"
+  default     = "Basic"
 
   validation {
     condition     = contains(["Basic", "Standard", "Premium"], var.acr_sku)
@@ -141,7 +141,7 @@ variable "sql_admin_username" {
 variable "sql_database_sku" {
   description = "Performance SKU for the eShop Azure SQL Database."
   type        = string
-  default     = "S0"
+  default     = "Basic"
 }
 
 variable "sql_entra_admin_login" {

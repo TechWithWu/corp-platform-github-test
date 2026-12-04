@@ -7,9 +7,14 @@ resource "random_id" "unique" {
   byte_length = 4
 }
 
+moved {
+  from = module.shared_platform
+  to   = module.aks_platform
+}
+
 ###############################################################################
 # 1. Network Sub-Module
-# Provisions NSG with access restrictions and VNet with subnets using AVM
+# Provisions the AKS VNet and node subnet using AVM
 ###############################################################################
 
 module "network" {
@@ -24,13 +29,13 @@ module "network" {
 }
 
 ###############################################################################
-# 2. Shared Platform Sub-Module
+# 2. AKS Platform Sub-Module
 # Provisions rg_bu_shared, AVM Container Registry, AVM AKS (Azure CNI + Cilium),
 # AcrPull RBAC assignment, and Passwordless Service Connector to ACR
 ###############################################################################
 
-module "shared_platform" {
-  source = "./modules/shared_platform"
+module "aks_platform" {
+  source = "./modules/aks_platform"
 
   location                            = var.location
   resource_group_name                 = var.resource_group_bu_shared_name
@@ -68,12 +73,12 @@ module "eshop" {
   sql_database_sku                    = var.sql_database_sku
   sql_entra_admin_login               = var.sql_entra_admin_login
   sql_entra_admin_object_id           = var.sql_entra_admin_object_id
-  aks_cluster_id                      = module.shared_platform.aks_cluster_id
-  aks_identity_principal_id           = module.shared_platform.aks_kubelet_identity_object_id
+  aks_cluster_id                      = module.aks_platform.aks_cluster_id
+  aks_identity_principal_id           = module.aks_platform.aks_kubelet_identity_object_id
   existing_log_analytics_workspace_id = var.existing_log_analytics_workspace_id
   tags                                = local.tags
 
-  depends_on = [module.shared_platform]
+  depends_on = [module.aks_platform]
 }
 
 ###############################################################################
@@ -89,5 +94,5 @@ module "kubernetes_workloads" {
   argocd_namespace           = var.argocd_namespace
   argocd_server_service_type = var.argocd_server_service_type
 
-  depends_on = [module.shared_platform]
+  depends_on = [module.aks_platform]
 }

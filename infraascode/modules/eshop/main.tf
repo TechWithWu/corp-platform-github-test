@@ -76,11 +76,10 @@ resource "azurerm_mssql_firewall_rule" "allow_azure_services" {
 
 # Azure SQL Database for eShop
 resource "azurerm_mssql_database" "sql_db" {
-  name         = var.sql_database_name
-  server_id    = azurerm_mssql_server.sql_server.id
-  sku_name     = var.sql_database_sku
-  max_size_gb  = 50
-  enclave_type = "VBS"
+  name        = var.sql_database_name
+  server_id   = azurerm_mssql_server.sql_server.id
+  sku_name    = var.sql_database_sku
+  max_size_gb = var.sql_database_sku == "Basic" ? 2 : 50
 
   tags = var.tags
 }
