@@ -3,6 +3,9 @@
 ###############################################################################
 
 environment                   = "prod"
+aks_cluster_name              = "corp-bu-shared-prod"
+aks_namespace_supply          = "corp-bu-supply-prod"
+aks_namespace_eshop           = "corp-bu-eshop-prod"
 location                      = "centralus"
 organization                  = "corp"
 resource_group_bu_shared_name = "rg_bu_shared"

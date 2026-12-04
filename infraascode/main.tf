@@ -41,7 +41,7 @@ module "aks_platform" {
   resource_group_name                 = var.resource_group_bu_shared_name
   acr_name                            = local.acr_name
   acr_sku                             = var.acr_sku
-  aks_cluster_name                    = local.aks_cluster_name
+  aks_cluster_name                    = var.aks_cluster_name
   aks_dns_prefix                      = local.aks_dns_prefix
   aks_kubernetes_version              = var.aks_kubernetes_version
   aks_subnet_id                       = module.network.subnet_bu_shared_id
@@ -90,6 +90,8 @@ module "kubernetes_workloads" {
   source = "./modules/kubernetes_workloads"
 
   environment                = var.environment
+  aks_namespace_supply       = var.aks_namespace_supply
+  aks_namespace_eshop        = var.aks_namespace_eshop
   argocd_helm_chart_version  = var.argocd_helm_chart_version
   argocd_namespace           = var.argocd_namespace
   argocd_server_service_type = var.argocd_server_service_type

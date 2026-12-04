@@ -6,10 +6,10 @@
 # 1. Application Namespaces
 resource "kubernetes_namespace" "bu_shared" {
   metadata {
-    name = "bu-shared"
+    name = var.aks_namespace_supply
     labels = {
-      "app.kubernetes.io/part-of"   = "bu-shared"
-      "kubernetes.io/metadata.name" = "bu-shared"
+      "app.kubernetes.io/part-of"   = "corp-bu-supply"
+      "kubernetes.io/metadata.name" = var.aks_namespace_supply
       "environment"                 = var.environment
     }
   }
@@ -17,10 +17,10 @@ resource "kubernetes_namespace" "bu_shared" {
 
 resource "kubernetes_namespace" "bu_eshop" {
   metadata {
-    name = "bu-eshop"
+    name = var.aks_namespace_eshop
     labels = {
-      "app.kubernetes.io/part-of"   = "bu-eshop"
-      "kubernetes.io/metadata.name" = "bu-eshop"
+      "app.kubernetes.io/part-of"   = "corp-bu-eshop"
+      "kubernetes.io/metadata.name" = var.aks_namespace_eshop
       "environment"                 = var.environment
     }
   }
@@ -86,7 +86,7 @@ resource "kubernetes_manifest" "eshop_allow_same_namespace_ingress" {
       ingress = [{
         fromEndpoints = [{
           matchLabels = {
-            "k8s:io.kubernetes.pod.namespace" = "bu-eshop"
+            "k8s:io.kubernetes.pod.namespace" = var.aks_namespace_eshop
           }
         }]
       }]
@@ -148,37 +148,6 @@ resource "kubernetes_manifest" "eshop_allow_observability" {
   }
 }
 
-resource "kubernetes_manifest" "allow_shared_to_eshop" {
-  manifest = {
-    apiVersion = "cilium.io/v2"
-    kind       = "CiliumNetworkPolicy"
-    metadata = {
-      name      = "allow-traffic-from-bu-shared"
-      namespace = kubernetes_namespace.bu_eshop.metadata[0].name
-    }
-    spec = {
-      endpointSelector = {
-        matchLabels = {
-          "k8s:app.kubernetes.io/tier" = "backend"
-        }
-      }
-      ingress = [{
-        fromEndpoints = [{
-          matchLabels = {
-            "k8s:io.kubernetes.pod.namespace" = "bu-shared"
-          }
-        }]
-        toPorts = [{
-          ports = [
-            { port = "8080", protocol = "TCP" },
-            { port = "443", protocol = "TCP" },
-          ]
-        }]
-      }]
-    }
-  }
-}
-
 resource "kubernetes_manifest" "bu_shared_allow_same_namespace_ingress" {
   manifest = {
     apiVersion = "cilium.io/v2"
@@ -192,7 +161,7 @@ resource "kubernetes_manifest" "bu_shared_allow_same_namespace_ingress" {
       ingress = [{
         fromEndpoints = [{
           matchLabels = {
-            "k8s:io.kubernetes.pod.namespace" = "bu-shared"
+            "k8s:io.kubernetes.pod.namespace" = var.aks_namespace_supply
           }
         }]
       }]

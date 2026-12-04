@@ -92,15 +92,19 @@ rg_bu_eshop:
 ### 4. Cilium & Baseline Network Policies
 - AKS installs and manages Cilium through `network_plugin = "azure"`, `network_plugin_mode = "overlay"`, `network_data_plane = "cilium"`, and `network_policy = "cilium"`. Do not deploy a second Cilium Helm release.
 - CiliumNetworkPolicy resources manage the baseline rules:
-  - Same-namespace ingress is allowed in `bu-eshop` and `bu-shared`; cross-namespace ingress requires an explicit allowance.
+  - Same-namespace ingress is allowed in the configured supply and eShop namespaces, with a kube-system-only metrics exception.
+  - The supply and eShop namespaces have no cross-namespace ingress or egress allowances and cannot communicate with each other.
   - `allow-coredns-egress`: Permits UDP/TCP port 53 traffic to `kube-system` CoreDNS.
   - `allow-observability-metrics`: Permits Prometheus / metric scraping from `kube-system`.
-  - `allow-traffic-from-bu-shared`: Permits authorized shared platform services to query eShop workloads on ports 8080/443.
 
-### 5. Argo CD Installation
+### 5. Environment-specific names
+- Set `aks_cluster_name`, `aks_namespace_supply`, and `aks_namespace_eshop` in `env/{environment}/terraform.tfvars`; the cluster and namespace names are not hardcoded in the workload module.
+- The dev config uses `corp-bu-shared-nonprod`, `corp-bu-supply-dev`, and `corp-bu-eshop-dev`. Other non-production deployments can set namespace suffixes such as `qa` or `lte` in their environment tfvars.
+
+### 6. Argo CD Installation
 - Installed via official Helm chart (`https://argoproj.github.io/argo-helm`) into dedicated namespace `argocd`.
 
-### 6. Cost-optimized SKUs
+### 7. Cost-optimized SKUs
 - ACR uses **Basic**, Azure SQL uses **Basic** (2 GB limit), and Key Vault uses **Standard**.
 - AKS uses the **Free** control-plane tier with **Standard_B2s** system nodes.
 

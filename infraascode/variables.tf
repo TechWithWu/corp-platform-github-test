@@ -9,8 +9,8 @@ variable "environment" {
   default     = "dev"
 
   validation {
-    condition     = contains(["dev", "development", "test", "stage", "staging", "prod", "production"], lower(var.environment))
-    error_message = "The environment variable must be one of: dev, test, stage, staging, prod."
+    condition     = contains(["dev", "development", "test", "qa", "lte", "stage", "staging", "prod", "production"], lower(var.environment))
+    error_message = "The environment variable must be one of: dev, test, qa, lte, stage, staging, prod."
   }
 }
 
@@ -52,6 +52,36 @@ variable "subnet_bu_shared_prefixes" {
   description = "Address prefix for subnet_bu_shared (hosts AKS cluster nodes and shared workloads)."
   type        = list(string)
   default     = ["10.100.0.0/22"]
+}
+
+variable "aks_cluster_name" {
+  description = "AKS cluster name for this environment, for example corp-bu-shared-nonprod."
+  type        = string
+
+  validation {
+    condition     = length(var.aks_cluster_name) <= 63 && can(regex("^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", var.aks_cluster_name))
+    error_message = "The AKS cluster name must be a lowercase DNS-compatible name no longer than 63 characters."
+  }
+}
+
+variable "aks_namespace_supply" {
+  description = "Environment-specific Kubernetes namespace for the supply workloads."
+  type        = string
+
+  validation {
+    condition     = length(var.aks_namespace_supply) <= 63 && can(regex("^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", var.aks_namespace_supply))
+    error_message = "The supply namespace must be a valid lowercase Kubernetes namespace name."
+  }
+}
+
+variable "aks_namespace_eshop" {
+  description = "Environment-specific Kubernetes namespace for the eShop workloads."
+  type        = string
+
+  validation {
+    condition     = var.aks_namespace_supply != var.aks_namespace_eshop && length(var.aks_namespace_eshop) <= 63 && can(regex("^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", var.aks_namespace_eshop))
+    error_message = "The eShop namespace must be a valid lowercase Kubernetes namespace name distinct from the supply namespace."
+  }
 }
 
 ###############################################################################

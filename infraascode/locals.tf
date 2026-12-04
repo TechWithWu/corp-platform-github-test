@@ -10,9 +10,8 @@ locals {
   org_clean = lower(replace(var.organization, "/[^a-zA-Z0-9]/", ""))
 
   # Resource Names
-  vnet_name        = "vnet-bu-shared-${var.environment}"
-  aks_cluster_name = "aks-bu-shared-${var.environment}"
-  aks_dns_prefix   = "aks-shared-${var.environment}"
+  vnet_name      = "vnet-bu-shared-${var.environment}"
+  aks_dns_prefix = "aks-shared-${var.environment}"
 
   # Globally unique names for Azure PaaS services (ACR, Key Vault, Azure SQL)
   acr_name          = "cr${local.org_clean}${lower(var.environment)}${random_id.unique.hex}"

@@ -9,11 +9,11 @@ output "argocd_chart_version" {
 }
 
 output "namespace_bu_shared" {
-  description = "Name of the bu-shared Kubernetes namespace."
+  description = "Configured name of the supply Kubernetes namespace."
   value       = kubernetes_namespace.bu_shared.metadata[0].name
 }
 
 output "namespace_bu_eshop" {
-  description = "Name of the bu-eshop Kubernetes namespace."
+  description = "Configured name of the eShop Kubernetes namespace."
   value       = kubernetes_namespace.bu_eshop.metadata[0].name
 }

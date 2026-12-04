@@ -3,6 +3,16 @@ variable "environment" {
   type        = string
 }
 
+variable "aks_namespace_supply" {
+  description = "Environment-specific namespace for supply workloads."
+  type        = string
+}
+
+variable "aks_namespace_eshop" {
+  description = "Environment-specific namespace for eShop workloads."
+  type        = string
+}
+
 variable "argocd_helm_chart_version" {
   description = "Version of the official Argo CD Helm chart."
   type        = string
