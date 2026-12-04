@@ -10,6 +10,7 @@ location                      = "centralus"
 organization                  = "corp"
 resource_group_bu_shared_name = "rg_bu_shared_dev"
 resource_group_bu_eshop_name  = "rg_bu_eshop_dev"
+resource_group_bu_supply_name = "rg_bu_supply_dev"
 
 # Network CIDRs
 vnet_address_space        = ["10.100.0.0/16"]

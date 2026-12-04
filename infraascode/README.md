@@ -1,6 +1,6 @@
 # Modular Azure & Kubernetes Infrastructure as Code (AVM)
 
-This directory contains modular Terraform configuration organized into sub-modules under `modules/` leveraging official **Azure Verified Modules (AVM)** to provision secure, enterprise-grade cloud infrastructure spanning shared business platform services (`rg_bu_shared`) and the eShop business unit (`rg_bu_eshop`).
+This directory contains modular Terraform configuration organized into sub-modules under `modules/` leveraging official **Azure Verified Modules (AVM)** to provision secure, enterprise-grade cloud infrastructure spanning shared business platform services (`rg_bu_shared`), the eShop business unit (`rg_bu_eshop`), and the supply business unit (`rg_bu_supply`).
 
 ---
 
@@ -31,7 +31,11 @@ infraascode/
     │   ├── main.tf
     │   ├── variables.tf
     │   └── outputs.tf
-    ├── eshop/                 # rg_bu_eshop, public Key Vault/SQL endpoints, Connectors
+    ├── corp-bu-eshop/         # rg_bu_eshop, public Key Vault/SQL endpoints, Connectors
+    │   ├── main.tf
+    │   ├── variables.tf
+    │   └── outputs.tf
+    ├── corp-bu-supply/        # Separate supply resource group
     │   ├── main.tf
     │   ├── variables.tf
     │   └── outputs.tf
@@ -54,6 +58,9 @@ rg_bu_shared:
 rg_bu_eshop:
   Key Vault and Azure SQL on public service endpoints
   AKS connects through passwordless managed identity
+
+rg_bu_supply:
+  Dedicated resource group for supply business unit resources
 ```
 
 ---

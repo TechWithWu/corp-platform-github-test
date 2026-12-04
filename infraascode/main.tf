@@ -12,6 +12,11 @@ moved {
   to   = module.aks_platform
 }
 
+moved {
+  from = module.eshop
+  to   = module.corp_bu_eshop
+}
+
 ###############################################################################
 # 1. Network Sub-Module
 # Provisions the AKS VNet and node subnet using AVM
@@ -57,12 +62,12 @@ module "aks_platform" {
 }
 
 ###############################################################################
-# 3. eShop Business Unit Sub-Module
-# Provisions rg_bu_eshop, AVM Key Vault, Azure SQL, and Passwordless Service Connectors
+# 3. corp-bu-eshop Sub-Module
+# Provisions its resource group, AVM Key Vault, Azure SQL, and Service Connectors
 ###############################################################################
 
-module "eshop" {
-  source = "./modules/eshop"
+module "corp_bu_eshop" {
+  source = "./modules/corp-bu-eshop"
 
   location                            = var.location
   resource_group_name                 = var.resource_group_bu_eshop_name
@@ -82,7 +87,20 @@ module "eshop" {
 }
 
 ###############################################################################
-# 4. Kubernetes Workloads Sub-Module
+# 4. corp-bu-supply Sub-Module
+# Provisions a separate resource group for supply workloads
+###############################################################################
+
+module "corp_bu_supply" {
+  source = "./modules/corp-bu-supply"
+
+  location            = var.location
+  resource_group_name = var.resource_group_bu_supply_name
+  tags                = local.tags
+}
+
+###############################################################################
+# 5. Kubernetes Workloads Sub-Module
 # Deploys Argo CD via Helm and enforces Cilium baseline Network Policies
 ###############################################################################
 

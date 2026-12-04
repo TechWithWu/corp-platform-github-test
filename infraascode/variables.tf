@@ -38,6 +38,12 @@ variable "resource_group_bu_eshop_name" {
   default     = "rg_bu_eshop"
 }
 
+variable "resource_group_bu_supply_name" {
+  description = "Name of the separate resource group for supply business unit resources."
+  type        = string
+  default     = "rg_bu_supply"
+}
+
 ###############################################################################
 # Networking Variables
 ###############################################################################

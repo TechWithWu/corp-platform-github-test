@@ -1,5 +1,5 @@
 ###############################################################################
-# eShop Sub-Module
+# corp-bu-eshop Sub-Module
 # Provisions Resource Group rg_bu_eshop, AVM Key Vault, Azure SQL Server/DB,
 # and Passwordless Service Connectors
 ###############################################################################

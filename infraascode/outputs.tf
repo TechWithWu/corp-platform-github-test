@@ -19,12 +19,22 @@ output "resource_group_bu_shared_id" {
 
 output "resource_group_bu_eshop_name" {
   description = "Name of the resource group hosting eShop resources."
-  value       = module.eshop.resource_group_name
+  value       = module.corp_bu_eshop.resource_group_name
 }
 
 output "resource_group_bu_eshop_id" {
   description = "Resource ID of the eShop resource group."
-  value       = module.eshop.resource_group_id
+  value       = module.corp_bu_eshop.resource_group_id
+}
+
+output "resource_group_bu_supply_name" {
+  description = "Name of the separate supply resource group."
+  value       = module.corp_bu_supply.resource_group_name
+}
+
+output "resource_group_bu_supply_id" {
+  description = "Resource ID of the separate supply resource group."
+  value       = module.corp_bu_supply.resource_group_id
 }
 
 ###############################################################################
@@ -90,17 +100,17 @@ output "acr_login_server" {
 
 output "key_vault_name" {
   description = "Name of the Azure Key Vault in rg_bu_eshop."
-  value       = module.eshop.key_vault_name
+  value       = module.corp_bu_eshop.key_vault_name
 }
 
 output "key_vault_id" {
   description = "Resource ID of the Azure Key Vault."
-  value       = module.eshop.key_vault_id
+  value       = module.corp_bu_eshop.key_vault_id
 }
 
 output "key_vault_uri" {
   description = "Vault URI for Key Vault access."
-  value       = module.eshop.key_vault_uri
+  value       = module.corp_bu_eshop.key_vault_uri
 }
 
 ###############################################################################
@@ -109,17 +119,17 @@ output "key_vault_uri" {
 
 output "sql_server_name" {
   description = "Name of the Azure SQL Server in rg_bu_eshop."
-  value       = module.eshop.sql_server_name
+  value       = module.corp_bu_eshop.sql_server_name
 }
 
 output "sql_server_fqdn" {
   description = "Fully Qualified Domain Name (FQDN) of the Azure SQL Server."
-  value       = module.eshop.sql_server_fqdn
+  value       = module.corp_bu_eshop.sql_server_fqdn
 }
 
 output "sql_database_name" {
   description = "Name of the eShop SQL Database."
-  value       = module.eshop.sql_database_name
+  value       = module.corp_bu_eshop.sql_database_name
 }
 
 ###############################################################################

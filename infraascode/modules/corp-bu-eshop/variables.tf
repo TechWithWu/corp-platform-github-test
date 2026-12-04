@@ -12,7 +12,7 @@ variable "location" {
 }
 
 variable "resource_group_name" {
-  description = "Name of the resource group hosting eShop resources."
+  description = "Name of the resource group hosting corp-bu-eshop resources."
   type        = string
 }
 
