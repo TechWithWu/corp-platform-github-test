@@ -37,6 +37,46 @@ output "resource_group_bu_supply_id" {
   value       = module.corp_bu_supply.resource_group_id
 }
 
+output "workload_identity_eshop_client_id" {
+  description = "Client ID of the eShop workload identity."
+  value       = module.corp_bu_eshop.workload_identity_client_id
+}
+
+output "workload_identity_eshop_service_account" {
+  description = "Kubernetes service account for eShop workload identity."
+  value       = module.corp_bu_eshop.workload_identity_service_account_name
+}
+
+output "workload_identity_eshop_principal_id" {
+  description = "Principal ID of the eShop workload identity, used when creating its SQL database user."
+  value       = module.corp_bu_eshop.workload_identity_principal_id
+}
+
+output "workload_identity_eshop_name" {
+  description = "Name of the eShop workload identity, used when creating its SQL database user."
+  value       = module.corp_bu_eshop.workload_identity_name
+}
+
+output "workload_identity_supply_client_id" {
+  description = "Client ID of the supply workload identity."
+  value       = module.corp_bu_supply.workload_identity_client_id
+}
+
+output "workload_identity_supply_service_account" {
+  description = "Kubernetes service account for supply workload identity."
+  value       = module.corp_bu_supply.workload_identity_service_account_name
+}
+
+output "workload_identity_supply_principal_id" {
+  description = "Principal ID of the supply workload identity, used when creating its SQL database user."
+  value       = module.corp_bu_supply.workload_identity_principal_id
+}
+
+output "workload_identity_supply_name" {
+  description = "Name of the supply workload identity, used when creating its SQL database user."
+  value       = module.corp_bu_supply.workload_identity_name
+}
+
 ###############################################################################
 # Virtual Network & Subnets
 ###############################################################################
@@ -68,6 +108,11 @@ output "aks_cluster_name" {
 output "aks_cluster_id" {
   description = "Resource ID of the AKS managed cluster."
   value       = module.aks_platform.aks_cluster_id
+}
+
+output "aks_oidc_issuer_url" {
+  description = "OIDC issuer URL for AKS workload identity federations."
+  value       = module.aks_platform.oidc_issuer_url
 }
 
 output "aks_kubelet_identity_object_id" {
@@ -130,6 +175,36 @@ output "sql_server_fqdn" {
 output "sql_database_name" {
   description = "Name of the eShop SQL Database."
   value       = module.corp_bu_eshop.sql_database_name
+}
+
+output "key_vault_supply_name" {
+  description = "Name of the supply Key Vault."
+  value       = module.corp_bu_supply.key_vault_name
+}
+
+output "key_vault_supply_uri" {
+  description = "URI of the supply Key Vault."
+  value       = module.corp_bu_supply.key_vault_uri
+}
+
+output "key_vault_supply_id" {
+  description = "Resource ID of the supply Key Vault."
+  value       = module.corp_bu_supply.key_vault_id
+}
+
+output "sql_supply_server_name" {
+  description = "Name of the supply Azure SQL Server."
+  value       = module.corp_bu_supply.sql_server_name
+}
+
+output "sql_supply_server_fqdn" {
+  description = "Fully Qualified Domain Name of the supply Azure SQL Server."
+  value       = module.corp_bu_supply.sql_server_fqdn
+}
+
+output "sql_supply_database_name" {
+  description = "Name of the supply SQL Database."
+  value       = module.corp_bu_supply.sql_database_name
 }
 
 ###############################################################################

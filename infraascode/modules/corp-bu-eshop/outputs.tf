@@ -38,3 +38,23 @@ output "sql_database_name" {
   description = "Name of the eShop SQL Database."
   value       = azurerm_mssql_database.sql_db.name
 }
+
+output "workload_identity_client_id" {
+  description = "Client ID of the eShop user-assigned workload identity."
+  value       = azurerm_user_assigned_identity.workload.client_id
+}
+
+output "workload_identity_principal_id" {
+  description = "Principal ID of the eShop user-assigned workload identity."
+  value       = azurerm_user_assigned_identity.workload.principal_id
+}
+
+output "workload_identity_name" {
+  description = "Name of the eShop user-assigned workload identity."
+  value       = azurerm_user_assigned_identity.workload.name
+}
+
+output "workload_identity_service_account_name" {
+  description = "Kubernetes service account federated with the eShop workload identity."
+  value       = kubernetes_service_account_v1.workload.metadata[0].name
+}

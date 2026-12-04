@@ -40,6 +40,13 @@ module "aks" {
     system_assigned = true
   }
 
+  oidc_issuer_enabled       = true
+  workload_identity_enabled = true
+  key_vault_secrets_provider = {
+    secret_rotation_enabled  = true
+    secret_rotation_interval = "2m"
+  }
+
   # Cilium data plane & network policy enforcement on Azure CNI Overlay
   network_profile = {
     network_plugin      = "azure"

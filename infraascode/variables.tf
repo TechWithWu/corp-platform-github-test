@@ -192,6 +192,18 @@ variable "sql_entra_admin_object_id" {
   default     = ""
 }
 
+variable "eshop_key_vault_secret_names" {
+  description = "Names of existing eShop Key Vault secrets to mount through the Secrets Store CSI Driver."
+  type        = list(string)
+  default     = []
+}
+
+variable "supply_key_vault_secret_names" {
+  description = "Names of existing supply Key Vault secrets to mount through the Secrets Store CSI Driver."
+  type        = list(string)
+  default     = []
+}
+
 ###############################################################################
 # Argo CD Variables
 ###############################################################################

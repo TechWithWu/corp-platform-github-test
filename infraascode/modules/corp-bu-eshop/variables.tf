@@ -1,7 +1,13 @@
 terraform {
   required_providers {
-    azapi = {
-      source = "Azure/azapi"
+    azurerm = {
+      source = "hashicorp/azurerm"
+    }
+    kubernetes = {
+      source = "hashicorp/kubernetes"
+    }
+    random = {
+      source = "hashicorp/random"
     }
   }
 }
@@ -55,14 +61,25 @@ variable "sql_entra_admin_object_id" {
   default     = ""
 }
 
-variable "aks_cluster_id" {
-  description = "Resource ID of the AKS cluster (parent for Service Connectors)."
+variable "aks_oidc_issuer_url" {
+  description = "OIDC issuer URL of the AKS cluster."
   type        = string
 }
 
-variable "aks_identity_principal_id" {
-  description = "Principal ID of the AKS managed identity for RBAC assignments."
+variable "kubernetes_namespace" {
+  description = "Kubernetes namespace hosting eShop workloads."
   type        = string
+}
+
+variable "workload_identity_name" {
+  description = "Name of the eShop user-assigned workload identity."
+  type        = string
+}
+
+variable "key_vault_secret_names" {
+  description = "Existing Key Vault secret names to expose through the CSI provider."
+  type        = list(string)
+  default     = []
 }
 
 variable "existing_log_analytics_workspace_id" {

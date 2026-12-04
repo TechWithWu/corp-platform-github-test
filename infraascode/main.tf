@@ -63,7 +63,7 @@ module "aks_platform" {
 
 ###############################################################################
 # 3. corp-bu-eshop Sub-Module
-# Provisions its resource group, AVM Key Vault, Azure SQL, and Service Connectors
+# Provisions its resource group, Key Vault, Azure SQL, and workload identity integration
 ###############################################################################
 
 module "corp_bu_eshop" {
@@ -78,25 +78,41 @@ module "corp_bu_eshop" {
   sql_database_sku                    = var.sql_database_sku
   sql_entra_admin_login               = var.sql_entra_admin_login
   sql_entra_admin_object_id           = var.sql_entra_admin_object_id
-  aks_cluster_id                      = module.aks_platform.aks_cluster_id
-  aks_identity_principal_id           = module.aks_platform.aks_kubelet_identity_object_id
+  aks_oidc_issuer_url                 = module.aks_platform.oidc_issuer_url
+  kubernetes_namespace                = var.aks_namespace_eshop
+  workload_identity_name              = local.eshop_workload_identity
+  key_vault_secret_names              = var.eshop_key_vault_secret_names
   existing_log_analytics_workspace_id = var.existing_log_analytics_workspace_id
   tags                                = local.tags
 
-  depends_on = [module.aks_platform]
+  depends_on = [module.aks_platform, module.kubernetes_workloads]
 }
 
 ###############################################################################
 # 4. corp-bu-supply Sub-Module
-# Provisions a separate resource group for supply workloads
+# Provisions supply's resource group, Key Vault, Azure SQL, and workload identity integration
 ###############################################################################
 
 module "corp_bu_supply" {
   source = "./modules/corp-bu-supply"
 
-  location            = var.location
-  resource_group_name = var.resource_group_bu_supply_name
-  tags                = local.tags
+  location                            = var.location
+  resource_group_name                 = var.resource_group_bu_supply_name
+  key_vault_name                      = local.supply_key_vault_name
+  sql_server_name                     = local.supply_sql_server_name
+  sql_database_name                   = local.supply_sql_database_name
+  sql_admin_username                  = var.sql_admin_username
+  sql_database_sku                    = var.sql_database_sku
+  sql_entra_admin_login               = var.sql_entra_admin_login
+  sql_entra_admin_object_id           = var.sql_entra_admin_object_id
+  aks_oidc_issuer_url                 = module.aks_platform.oidc_issuer_url
+  kubernetes_namespace                = var.aks_namespace_supply
+  workload_identity_name              = local.supply_workload_identity
+  key_vault_secret_names              = var.supply_key_vault_secret_names
+  existing_log_analytics_workspace_id = var.existing_log_analytics_workspace_id
+  tags                                = local.tags
+
+  depends_on = [module.aks_platform, module.kubernetes_workloads]
 }
 
 ###############################################################################

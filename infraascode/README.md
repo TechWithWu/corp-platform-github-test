@@ -1,6 +1,6 @@
 # Modular Azure & Kubernetes Infrastructure as Code (AVM)
 
-This directory contains modular Terraform configuration organized into sub-modules under `modules/` leveraging official **Azure Verified Modules (AVM)** to provision secure, enterprise-grade cloud infrastructure spanning shared business platform services (`rg_bu_shared`), the eShop business unit (`rg_bu_eshop`), and the supply business unit (`rg_bu_supply`).
+This directory contains modular Terraform configuration organized into sub-modules under `modules/` leveraging official **Azure Verified Modules (AVM)** to provision secure, enterprise-grade cloud infrastructure spanning shared business platform services (`rg_bu_shared`), the eShop business unit (`rg_bu_eshop`), and the supply business unit (`rg_bu_supply`). Each business unit owns its Key Vault, Azure SQL resources, and AKS workload identity integration.
 
 ---
 
@@ -31,11 +31,11 @@ infraascode/
     │   ├── main.tf
     │   ├── variables.tf
     │   └── outputs.tf
-    ├── corp-bu-eshop/         # rg_bu_eshop, public Key Vault/SQL endpoints, Connectors
+    ├── corp-bu-eshop/         # eShop Key Vault/SQL and federated workload identity
     │   ├── main.tf
     │   ├── variables.tf
     │   └── outputs.tf
-    ├── corp-bu-supply/        # Separate supply resource group
+    ├── corp-bu-supply/        # Supply Key Vault/SQL and federated workload identity
     │   ├── main.tf
     │   ├── variables.tf
     │   └── outputs.tf
@@ -57,10 +57,10 @@ rg_bu_shared:
 
 rg_bu_eshop:
   Key Vault and Azure SQL on public service endpoints
-  AKS connects through passwordless managed identity
+  AKS uses an eShop-scoped workload identity
 
 rg_bu_supply:
-  Dedicated resource group for supply business unit resources
+  Key Vault, Azure SQL, and a supply-scoped workload identity in a separate resource group
 ```
 
 ---
@@ -81,10 +81,10 @@ rg_bu_supply:
 
 ## Key Capabilities & Security Controls
 
-### 1. Passwordless Identity & Service Connector
+### 1. Identity & Service Connections
 - **ACR Image Pulls**: The AKS kubelet managed identity is granted the Azure built-in `AcrPull` role on the registry without static admin credentials.
-- **Service Connector**: Azure Service Connector (`azapi_resource` under `Microsoft.ServiceLinker/linkers`) connects the AKS compute workload to Azure Key Vault, Azure SQL, and ACR using `systemAssignedIdentity` authentication.
-- **Role Assignments**: Managed identity is assigned `Key Vault Secrets User` and `SQL DB Contributor` roles.
+- **ACR Service Connector**: Azure Service Connector configures the cluster's system identity to connect to ACR.
+- **Business-unit workload identity**: Each BU has its own user-assigned identity and OIDC federated credential. Key Vault access is granted with the `Key Vault Secrets User` data-plane role scoped to that BU's vault.
 
 ### 2. Network and Service Access
 - The VNet and `subnet_bu_shared` are retained for AKS nodes; eShop resources use their public Azure service endpoints.
@@ -103,15 +103,31 @@ rg_bu_supply:
   - The supply and eShop namespaces have no cross-namespace ingress or egress allowances and cannot communicate with each other.
   - `allow-coredns-egress`: Permits UDP/TCP port 53 traffic to `kube-system` CoreDNS.
   - `allow-observability-metrics`: Permits Prometheus / metric scraping from `kube-system`.
+  - Each business unit's workload identity policy permits only labeled workload pods to reach Microsoft Entra ID and its own Key Vault over HTTPS and SQL Server over TCP 1433.
 
-### 5. Environment-specific names
+### 5. Key Vault CSI and SQL Workload Identity
+- AKS enables the OIDC issuer, workload identity, and the Key Vault Secrets Store CSI add-on with secret rotation.
+- Each business unit module creates a user-assigned managed identity, federated credential bound to its namespace's `workload-identity` service account, and a `Key Vault Secrets User` role assignment scoped only to that unit's vault.
+- Set `eshop_key_vault_secret_names` and/or `supply_key_vault_secret_names` to existing secret names in the corresponding vault. A `SecretProviderClass` is created when a list is non-empty; the application pod must use service account `workload-identity`, include label `azure.workload.identity/use: "true"`, and mount the CSI volume using `secretProviderClass: azure-keyvault-secrets`.
+- To authenticate to Azure SQL, applications use the same federated identity to request a token for `https://database.windows.net/`. Create a contained database user once for each identity, then grant only the needed database roles. Run against the appropriate database as its Entra administrator:
+
+  ```sql
+  CREATE USER [<workload-identity-name>] FROM EXTERNAL PROVIDER
+    WITH OBJECT_ID = '<workload-identity-principal-id>';
+  ALTER ROLE db_datareader ADD MEMBER [<workload-identity-name>];
+  ALTER ROLE db_datawriter ADD MEMBER [<workload-identity-name>];
+  ```
+
+- Terraform outputs `workload_identity_*_name`, `workload_identity_*_client_id`, `workload_identity_*_principal_id`, service account names, and SQL server endpoints for application and database setup. The SQL role statements are examples; adjust them to the application's least-privilege needs.
+
+### 6. Environment-specific names
 - Set `aks_cluster_name`, `aks_namespace_supply`, and `aks_namespace_eshop` in `env/{environment}/terraform.tfvars`; the cluster and namespace names are not hardcoded in the workload module.
 - The dev config uses `corp-bu-shared-nonprod`, `corp-bu-supply-dev`, and `corp-bu-eshop-dev`. Other non-production deployments can set namespace suffixes such as `qa` or `lte` in their environment tfvars.
 
-### 6. Argo CD Installation
+### 7. Argo CD Installation
 - Installed via official Helm chart (`https://argoproj.github.io/argo-helm`) into dedicated namespace `argocd`.
 
-### 7. Cost-optimized SKUs
+### 8. Cost-optimized SKUs
 - ACR uses **Basic**, Azure SQL uses **Basic** (2 GB limit), and Key Vault uses **Standard**.
 - AKS uses the **Free** control-plane tier with **Standard_B2s** system nodes.
 

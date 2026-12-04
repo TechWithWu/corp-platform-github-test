@@ -1,7 +1,7 @@
 ###############################################################################
 # corp-bu-eshop Sub-Module
 # Provisions Resource Group rg_bu_eshop, AVM Key Vault, Azure SQL Server/DB,
-# and Passwordless Service Connectors
+# and a federated workload identity
 ###############################################################################
 
 data "azurerm_client_config" "current" {}
@@ -84,56 +84,129 @@ resource "azurerm_mssql_database" "sql_db" {
   tags = var.tags
 }
 
-# 4. Passwordless Azure Service Connectors
-# Service Connector: AKS to Key Vault (Passwordless)
-resource "azapi_resource" "connector_aks_to_keyvault" {
-  type      = "Microsoft.ServiceLinker/linkers@2022-11-01-preview"
-  name      = "conn_aks_to_keyvault"
-  parent_id = var.aks_cluster_id
+# 4. Dedicated workload identity for eShop workloads
+resource "azurerm_user_assigned_identity" "workload" {
+  name                = var.workload_identity_name
+  resource_group_name = azurerm_resource_group.rg_bu_eshop.name
+  location            = var.location
+  tags                = var.tags
+}
 
-  body = {
-    properties = {
-      targetService = {
-        type = "AzureResource"
-        id   = module.key_vault.resource_id
-      }
-      authInfo = {
-        authType = "systemAssignedIdentity"
-      }
-      clientType = "dotnet"
+resource "azurerm_federated_identity_credential" "workload" {
+  name                = "fic-${var.kubernetes_namespace}"
+  resource_group_name = azurerm_resource_group.rg_bu_eshop.name
+  parent_id           = azurerm_user_assigned_identity.workload.id
+  audience            = ["api://AzureADTokenExchange"]
+  issuer              = var.aks_oidc_issuer_url
+  subject             = "system:serviceaccount:${var.kubernetes_namespace}:workload-identity"
+}
+
+resource "azurerm_role_assignment" "workload_kv_secrets_user" {
+  scope                            = module.key_vault.resource_id
+  role_definition_name             = "Key Vault Secrets User"
+  principal_id                     = azurerm_user_assigned_identity.workload.principal_id
+  principal_type                   = "ServicePrincipal"
+  skip_service_principal_aad_check = true
+}
+
+resource "kubernetes_service_account_v1" "workload" {
+  metadata {
+    name      = "workload-identity"
+    namespace = var.kubernetes_namespace
+    annotations = {
+      "azure.workload.identity/client-id" = azurerm_user_assigned_identity.workload.client_id
     }
   }
+
+  depends_on = [azurerm_federated_identity_credential.workload]
 }
 
-# Service Connector: AKS to Azure SQL (Passwordless)
-resource "azapi_resource" "connector_aks_to_sql" {
-  type      = "Microsoft.ServiceLinker/linkers@2022-11-01-preview"
-  name      = "conn_aks_to_sql"
-  parent_id = var.aks_cluster_id
+resource "kubernetes_manifest" "key_vault_secret_provider_class" {
+  count = length(var.key_vault_secret_names) > 0 ? 1 : 0
 
-  body = {
-    properties = {
-      targetService = {
-        type = "AzureResource"
-        id   = azurerm_mssql_database.sql_db.id
+  manifest = {
+    apiVersion = "secrets-store.csi.x-k8s.io/v1"
+    kind       = "SecretProviderClass"
+    metadata = {
+      name      = "azure-keyvault-secrets"
+      namespace = var.kubernetes_namespace
+    }
+    spec = {
+      provider = "azure"
+      parameters = {
+        clientID             = azurerm_user_assigned_identity.workload.client_id
+        keyvaultName         = var.key_vault_name
+        tenantId             = data.azurerm_client_config.current.tenant_id
+        usePodIdentity       = "false"
+        useVMManagedIdentity = "false"
+        objects = yamlencode({
+          array = [
+            for secret_name in var.key_vault_secret_names :
+            "objectName: ${secret_name}\nobjectType: secret\nobjectVersion: \"\""
+          ]
+        })
       }
-      authInfo = {
-        authType = "systemAssignedIdentity"
-      }
-      clientType = "dotnet"
     }
   }
+
+  depends_on = [kubernetes_service_account_v1.workload]
 }
 
-# 7. Role Assignments: Grant AKS identity Key Vault Secrets User and SQL DB Contributor permissions
-resource "azurerm_role_assignment" "aks_kv_secrets_user" {
-  scope                = module.key_vault.resource_id
-  role_definition_name = "Key Vault Secrets User"
-  principal_id         = var.aks_identity_principal_id
-}
-
-resource "azurerm_role_assignment" "aks_sql_contributor" {
-  scope                = azurerm_mssql_server.sql_server.id
-  role_definition_name = "SQL DB Contributor"
-  principal_id         = var.aks_identity_principal_id
+resource "kubernetes_manifest" "workload_data_egress" {
+  manifest = {
+    apiVersion = "cilium.io/v2"
+    kind       = "CiliumNetworkPolicy"
+    metadata = {
+      name      = "allow-workload-identity-data-egress"
+      namespace = var.kubernetes_namespace
+    }
+    spec = {
+      endpointSelector = {
+        matchLabels = {
+          "azure.workload.identity/use" = "true"
+        }
+      }
+      egress = [
+        {
+          toEndpoints = [{
+            matchLabels = {
+              "k8s:io.kubernetes.pod.namespace" = "kube-system"
+            }
+          }]
+          toPorts = [{
+            ports = [
+              { port = "53", protocol = "UDP" },
+              { port = "53", protocol = "TCP" },
+            ]
+            rules = {
+              dns = [{ matchPattern = "*" }]
+            }
+          }]
+        },
+        {
+          toFQDNs = [
+            { matchName = "login.microsoftonline.com" },
+            { matchName = "${var.key_vault_name}.vault.azure.net" },
+          ]
+          toPorts = [{
+            ports = [{
+              port     = "443"
+              protocol = "TCP"
+            }]
+          }]
+        },
+        {
+          toFQDNs = [{
+            matchName = "${var.sql_server_name}.database.windows.net"
+          }]
+          toPorts = [{
+            ports = [{
+              port     = "1433"
+              protocol = "TCP"
+            }]
+          }]
+        }
+      ]
+    }
+  }
 }

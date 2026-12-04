@@ -33,8 +33,10 @@ aks_system_vm_size        = "Standard_B2s"
 acr_sku = "Basic"
 
 # Azure SQL Server & Database
-sql_admin_username = "sqladmin"
-sql_database_sku   = "Basic"
+sql_admin_username            = "sqladmin"
+sql_database_sku              = "Basic"
+eshop_key_vault_secret_names  = []
+supply_key_vault_secret_names = []
 
 # Argo CD Configuration
 argocd_helm_chart_version  = "7.8.2"

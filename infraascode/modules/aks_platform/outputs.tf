@@ -19,6 +19,11 @@ output "aks_cluster_id" {
   value       = module.aks.resource_id
 }
 
+output "oidc_issuer_url" {
+  description = "OIDC issuer URL used by federated workload identities."
+  value       = module.aks.oidc_issuer_url
+}
+
 output "aks_kubelet_identity_object_id" {
   description = "Object ID of the AKS kubelet managed identity."
   value       = try(module.aks.kubelet_identity[0].object_id, module.aks.resource.kubelet_identity[0].object_id, "")
