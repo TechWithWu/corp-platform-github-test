@@ -1,12 +1,9 @@
 ###############################################################################
-# Kubernetes & Helm Workloads
-# Installs Argo CD and configures Cilium-enforced baseline Network Policies
+# Kubernetes Workloads Sub-Module
+# Provisions Namespaces, Argo CD via Helm, and Cilium Baseline Network Policies
 ###############################################################################
 
-###############################################################################
 # 1. Application Namespaces
-###############################################################################
-
 resource "kubernetes_namespace" "bu_shared" {
   metadata {
     name = "bu-shared"
@@ -16,8 +13,6 @@ resource "kubernetes_namespace" "bu_shared" {
       "environment"                  = var.environment
     }
   }
-
-  depends_on = [module.aks]
 }
 
 resource "kubernetes_namespace" "bu_eshop" {
@@ -29,14 +24,9 @@ resource "kubernetes_namespace" "bu_eshop" {
       "environment"                  = var.environment
     }
   }
-
-  depends_on = [module.aks]
 }
 
-###############################################################################
 # 2. Argo CD Helm Installation
-###############################################################################
-
 resource "helm_release" "argocd" {
   name             = "argocd"
   repository       = "https://argoproj.github.io/argo-helm"
@@ -79,20 +69,10 @@ resource "helm_release" "argocd" {
       }
     })
   ]
-
-  depends_on = [
-    module.aks
-  ]
 }
 
-###############################################################################
 # 3. Cilium & Baseline Namespace Network Policies
-# Enforces cross-namespace isolation by default while permitting DNS,
-# observability, and authorized cross-namespace service communication
-###############################################################################
-
 # Policy 1: Default Deny All Cross-Namespace Ingress for bu-eshop
-# Restricts incoming traffic so that pods in bu-eshop only accept traffic from within bu-eshop
 resource "kubernetes_network_policy" "eshop_default_deny_cross_namespace" {
   metadata {
     name      = "default-deny-cross-namespace-ingress"
@@ -104,7 +84,7 @@ resource "kubernetes_network_policy" "eshop_default_deny_cross_namespace" {
 
     policy_types = ["Ingress"]
 
-    # Allow pods within the same namespace to communicate freely
+    # Allow intra-namespace pod-to-pod communication within bu-eshop
     ingress {
       from {
         pod_selector {}
@@ -113,7 +93,7 @@ resource "kubernetes_network_policy" "eshop_default_deny_cross_namespace" {
   }
 }
 
-# Policy 2: Allow Essential CoreDNS Egress (UDP/TCP 53 to kube-system)
+# Policy 2: Allow Essential CoreDNS Egress for bu-eshop (UDP/TCP 53 to kube-system)
 resource "kubernetes_network_policy" "eshop_allow_dns_egress" {
   metadata {
     name      = "allow-coredns-egress"
@@ -146,7 +126,7 @@ resource "kubernetes_network_policy" "eshop_allow_dns_egress" {
   }
 }
 
-# Policy 3: Allow Observability & Prometheus Scraping from kube-system / Monitoring
+# Policy 3: Allow Observability & Prometheus Scraping from kube-system
 resource "kubernetes_network_policy" "eshop_allow_observability" {
   metadata {
     name      = "allow-observability-metrics"
@@ -180,7 +160,6 @@ resource "kubernetes_network_policy" "eshop_allow_observability" {
 }
 
 # Policy 4: Explicit Cross-Namespace Traffic from bu-shared to bu-eshop
-# Permits authorized shared services (e.g., API gateway, edge router) to reach eShop pods
 resource "kubernetes_network_policy" "allow_shared_to_eshop" {
   metadata {
     name      = "allow-traffic-from-bu-shared"
@@ -210,6 +189,60 @@ resource "kubernetes_network_policy" "allow_shared_to_eshop" {
         namespace_selector {
           match_labels = {
             "kubernetes.io/metadata.name" = "bu-shared"
+          }
+        }
+      }
+    }
+  }
+}
+
+# Policy 5: Default Deny All Cross-Namespace Ingress for bu-shared
+resource "kubernetes_network_policy" "bu_shared_default_deny_cross_namespace" {
+  metadata {
+    name      = "default-deny-cross-namespace-ingress"
+    namespace = kubernetes_namespace.bu_shared.metadata[0].name
+  }
+
+  spec {
+    pod_selector {}
+
+    policy_types = ["Ingress"]
+
+    # Allow intra-namespace communication within bu-shared
+    ingress {
+      from {
+        pod_selector {}
+      }
+    }
+  }
+}
+
+# Policy 6: Allow Essential CoreDNS Egress for bu-shared (UDP/TCP 53 to kube-system)
+resource "kubernetes_network_policy" "bu_shared_allow_dns_egress" {
+  metadata {
+    name      = "allow-coredns-egress"
+    namespace = kubernetes_namespace.bu_shared.metadata[0].name
+  }
+
+  spec {
+    pod_selector {}
+
+    policy_types = ["Egress"]
+
+    egress {
+      ports {
+        port     = "53"
+        protocol = "UDP"
+      }
+      ports {
+        port     = "53"
+        protocol = "TCP"
+      }
+
+      to {
+        namespace_selector {
+          match_labels = {
+            "kubernetes.io/metadata.name" = "kube-system"
           }
         }
       }

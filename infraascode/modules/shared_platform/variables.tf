@@ -1,0 +1,77 @@
+variable "location" {
+  description = "Azure region for the shared platform resources."
+  type        = string
+}
+
+variable "resource_group_name" {
+  description = "Name of the resource group hosting shared resources."
+  type        = string
+}
+
+variable "acr_name" {
+  description = "Globally unique name for the Azure Container Registry."
+  type        = string
+}
+
+variable "acr_sku" {
+  description = "SKU for the Azure Container Registry."
+  type        = string
+  default     = "Premium"
+}
+
+variable "aks_cluster_name" {
+  description = "Name of the AKS managed cluster."
+  type        = string
+}
+
+variable "aks_dns_prefix" {
+  description = "DNS prefix for the AKS cluster."
+  type        = string
+}
+
+variable "aks_kubernetes_version" {
+  description = "Kubernetes version for AKS."
+  type        = string
+  default     = "1.30"
+}
+
+variable "aks_subnet_id" {
+  description = "Subnet ID of subnet_bu_shared where AKS nodes are placed."
+  type        = string
+}
+
+variable "aks_system_node_count" {
+  description = "Desired number of nodes in the AKS system agent pool."
+  type        = number
+  default     = 2
+}
+
+variable "aks_system_node_min_count" {
+  description = "Minimum node count for autoscaling in the system agent pool."
+  type        = number
+  default     = 2
+}
+
+variable "aks_system_node_max_count" {
+  description = "Maximum node count for autoscaling in the system agent pool."
+  type        = number
+  default     = 5
+}
+
+variable "aks_system_vm_size" {
+  description = "Virtual machine SKU for the AKS system node pool."
+  type        = string
+  default     = "Standard_D4s_v5"
+}
+
+variable "existing_log_analytics_workspace_id" {
+  description = "Resource ID of the existing Azure Log Analytics Workspace for diagnostics."
+  type        = string
+  default     = ""
+}
+
+variable "tags" {
+  description = "Resource tags."
+  type        = map(string)
+  default     = {}
+}

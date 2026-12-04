@@ -1,6 +1,45 @@
 # Modular Azure & Kubernetes Infrastructure as Code (AVM)
 
-This directory contains modular Terraform configuration leveraging official **Azure Verified Modules (AVM)** to provision secure, enterprise-grade cloud infrastructure spanning shared business platform services (`rg_bu_shared`) and the eShop business unit (`rg_bu_eshop`).
+This directory contains modular Terraform configuration organized into sub-modules under `modules/` leveraging official **Azure Verified Modules (AVM)** to provision secure, enterprise-grade cloud infrastructure spanning shared business platform services (`rg_bu_shared`) and the eShop business unit (`rg_bu_eshop`).
+
+---
+
+## Directory & Sub-Module Structure
+
+```
+infraascode/
+├── main.tf                    # Root orchestration wiring the sub-modules
+├── variables.tf               # Root input variables
+├── outputs.tf                 # Root outputs aggregating sub-module outputs
+├── locals.tf                  # Standardized naming conventions and tags
+├── version.tf                 # Terraform & provider version constraints
+├── provider.tf                # Configures azurerm, azapi, kubernetes, helm
+├── terraform.tfvars.example   # Example variables template
+├── env/                       # Environment-specific tfvars and backend configs
+│   ├── dev/
+│   │   ├── backend.hcl
+│   │   └── terraform.tfvars
+│   └── prod/
+│       ├── backend.hcl
+│       └── terraform.tfvars
+└── modules/                   # Reusable, self-contained sub-modules
+    ├── network/               # VNet (AVM), subnets, and subnet_bu_eshop NSG
+    │   ├── main.tf
+    │   ├── variables.tf
+    │   └── outputs.tf
+    ├── shared_platform/       # rg_bu_shared, AKS (AVM + Cilium), ACR (AVM), AcrPull RBAC
+    │   ├── main.tf
+    │   ├── variables.tf
+    │   └── outputs.tf
+    ├── eshop/                 # rg_bu_eshop, Key Vault (AVM), Azure SQL, Private Endpoints, Connectors
+    │   ├── main.tf
+    │   ├── variables.tf
+    │   └── outputs.tf
+    └── kubernetes_workloads/  # Namespaces, Argo CD (Helm), and Cilium baseline policies
+        ├── main.tf
+        ├── variables.tf
+        └── outputs.tf
+```
 
 ---
 
@@ -11,7 +50,7 @@ This directory contains modular Terraform configuration leveraging official **Az
                                       |            Virtual Network (10.100.0.0/16)          |
 +-----------------------------------+ |                                                     |
 |       rg_bu_shared                | | +-------------------------------------------------+ |
-|                                   | | | subnet_bu_shared (10.100.0.0/22)                | |
+| (modules/shared_platform)         | | | subnet_bu_shared (10.100.0.0/22)                | |
 | +-------------------------------+ | | | - AKS System Nodes (Azure CNI Overlay + Cilium) | |
 | | AKS Cluster (AVM Managed)     |-+-+-+ - Argo CD (GitOps deployment)                   | |
 | | - Kubelet Identity (AcrPull)  | | | +-------------------------------------------------+ |
@@ -26,7 +65,7 @@ This directory contains modular Terraform configuration leveraging official **Az
                                       | +-------------------------------------------------+ |
 +-----------------------------------+ | | subnet_bu_eshop (10.100.16.0/24)                | |
 |       rg_bu_eshop                 | | | - NSG: Inbound allowed ONLY from shared subnet  | |
-|                                   | | +-------------------------------------------------+ |
+| (modules/eshop)                   | | +-------------------------------------------------+ |
 | +-------------------------------+ | |                                                     |
 | | Azure Key Vault (AVM)         | | | +-------------------------------------------------+ |
 | | - Default Action: Deny        | | | | subnet_bu_eshop_pe (10.100.17.0/24)             | |
@@ -39,7 +78,7 @@ This directory contains modular Terraform configuration leveraging official **Az
 | | - Entra ID Passwordless Admin |
 | +-------------------------------+
 |
-| - Passwordless Service Connectors link AKS compute to Key Vault & Azure SQL DB
+| - Passwordless Service Connectors link AKS compute to Key Vault, Azure SQL DB, and ACR
 +-----------------------------------+
 ```
 
@@ -63,8 +102,8 @@ This directory contains modular Terraform configuration leveraging official **Az
 
 ### 1. Passwordless Identity & Service Connector
 - **ACR Image Pulls**: The AKS kubelet managed identity is granted the Azure built-in `AcrPull` role on the registry without static admin credentials.
-- **Service Connector**: Azure Service Connector (`azapi_resource` under `Microsoft.ServiceLinker/linkers`) connects the AKS compute workload to Azure Key Vault and the Azure SQL database using `systemAssignedIdentity` / managed identity authentication.
-- **Key Vault Secrets User**: Managed identity is assigned RBAC permissions on the vault instead of access policies.
+- **Service Connector**: Azure Service Connector (`azapi_resource` under `Microsoft.ServiceLinker/linkers`) connects the AKS compute workload to Azure Key Vault, Azure SQL, and ACR using `systemAssignedIdentity` authentication.
+- **Role Assignments**: Managed identity is assigned `Key Vault Secrets User` and `SQL DB Contributor` roles.
 
 ### 2. Network Isolation & Microsegmentation
 - **Virtual Network Rules**: Key Vault and Azure SQL Server explicitly whitelist traffic from `subnet_bu_shared`.
@@ -81,7 +120,7 @@ This directory contains modular Terraform configuration leveraging official **Az
 ### 4. Cilium & Baseline Kubernetes Policies
 - AKS is initialized with `network_plugin = "azure"`, `network_plugin_mode = "overlay"`, `network_data_plane = "cilium"`, and `network_policy = "cilium"`.
 - Baseline policies enforced:
-  - `default-deny-cross-namespace-ingress`: Blocks unapproved cross-namespace pod traffic in `bu-eshop`.
+  - `default-deny-cross-namespace-ingress`: Blocks unapproved cross-namespace pod traffic in `bu-eshop` and `bu-shared`.
   - `allow-coredns-egress`: Permits UDP/TCP port 53 traffic to `kube-system` CoreDNS.
   - `allow-observability-metrics`: Permits Prometheus / metric scraping from `kube-system`.
   - `allow-traffic-from-bu-shared`: Permits authorized shared platform services to query eShop workloads on ports 8080/443.
@@ -115,7 +154,7 @@ terraform init -backend-config="env/dev/backend.hcl"
 Check syntax and formatting:
 
 ```bash
-terraform fmt -check
+terraform fmt -check -recursive
 terraform validate
 ```
 

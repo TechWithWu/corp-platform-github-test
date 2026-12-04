@@ -1,6 +1,6 @@
 ###############################################################################
-# Outputs
-# Exposes provisioned infrastructure IDs, endpoints, and credentials
+# Root Outputs
+# Exposes provisioned infrastructure IDs, endpoints, and credentials from sub-modules
 ###############################################################################
 
 ###############################################################################
@@ -9,22 +9,22 @@
 
 output "resource_group_bu_shared_name" {
   description = "Name of the resource group hosting shared resources."
-  value       = azurerm_resource_group.rg_bu_shared.name
+  value       = module.shared_platform.resource_group_name
 }
 
 output "resource_group_bu_shared_id" {
   description = "Resource ID of the shared resource group."
-  value       = azurerm_resource_group.rg_bu_shared.id
+  value       = module.shared_platform.resource_group_id
 }
 
 output "resource_group_bu_eshop_name" {
   description = "Name of the resource group hosting eShop resources."
-  value       = azurerm_resource_group.rg_bu_eshop.name
+  value       = module.eshop.resource_group_name
 }
 
 output "resource_group_bu_eshop_id" {
   description = "Resource ID of the eShop resource group."
-  value       = azurerm_resource_group.rg_bu_eshop.id
+  value       = module.eshop.resource_group_id
 }
 
 ###############################################################################
@@ -33,27 +33,27 @@ output "resource_group_bu_eshop_id" {
 
 output "vnet_name" {
   description = "Name of the primary Virtual Network."
-  value       = local.vnet_name
+  value       = module.network.vnet_name
 }
 
 output "vnet_id" {
   description = "Resource ID of the primary Virtual Network."
-  value       = module.virtual_network.resource_id
+  value       = module.network.vnet_id
 }
 
 output "subnet_bu_shared_id" {
   description = "Subnet ID of subnet_bu_shared (where AKS nodes are placed)."
-  value       = module.virtual_network.subnets[local.subnet_shared_name].resource_id
+  value       = module.network.subnet_bu_shared_id
 }
 
 output "subnet_bu_eshop_id" {
   description = "Subnet ID of subnet_bu_eshop (where eShop resources reside)."
-  value       = module.virtual_network.subnets[local.subnet_eshop_name].resource_id
+  value       = module.network.subnet_bu_eshop_id
 }
 
 output "subnet_bu_eshop_pe_id" {
   description = "Subnet ID dedicated to Private Endpoints."
-  value       = module.virtual_network.subnets[local.subnet_pe_name].resource_id
+  value       = module.network.subnet_bu_eshop_pe_id
 }
 
 ###############################################################################
@@ -62,17 +62,17 @@ output "subnet_bu_eshop_pe_id" {
 
 output "aks_cluster_name" {
   description = "Name of the AKS managed cluster."
-  value       = local.aks_cluster_name
+  value       = module.shared_platform.aks_cluster_name
 }
 
 output "aks_cluster_id" {
   description = "Resource ID of the AKS managed cluster."
-  value       = module.aks.resource_id
+  value       = module.shared_platform.aks_cluster_id
 }
 
 output "aks_kubelet_identity_object_id" {
   description = "Object ID of the AKS kubelet managed identity granted AcrPull role."
-  value       = try(module.aks.kubelet_identity[0].object_id, module.aks.resource.kubelet_identity[0].object_id, "")
+  value       = module.shared_platform.aks_kubelet_identity_object_id
 }
 
 ###############################################################################
@@ -81,17 +81,17 @@ output "aks_kubelet_identity_object_id" {
 
 output "acr_name" {
   description = "Name of the Azure Container Registry."
-  value       = local.acr_name
+  value       = module.shared_platform.acr_name
 }
 
 output "acr_id" {
   description = "Resource ID of the Azure Container Registry."
-  value       = module.container_registry.resource_id
+  value       = module.shared_platform.acr_id
 }
 
 output "acr_login_server" {
   description = "Login server endpoint for the Azure Container Registry (e.g., cr***.azurecr.io)."
-  value       = try(module.container_registry.login_server, "${local.acr_name}.azurecr.io")
+  value       = module.shared_platform.acr_login_server
 }
 
 ###############################################################################
@@ -100,17 +100,17 @@ output "acr_login_server" {
 
 output "key_vault_name" {
   description = "Name of the Azure Key Vault in rg_bu_eshop."
-  value       = local.key_vault_name
+  value       = module.eshop.key_vault_name
 }
 
 output "key_vault_id" {
   description = "Resource ID of the Azure Key Vault."
-  value       = module.key_vault.resource_id
+  value       = module.eshop.key_vault_id
 }
 
 output "key_vault_uri" {
   description = "Vault URI for Key Vault access."
-  value       = try(module.key_vault.vault_uri, "https://${local.key_vault_name}.vault.azure.net/")
+  value       = module.eshop.key_vault_uri
 }
 
 ###############################################################################
@@ -119,17 +119,31 @@ output "key_vault_uri" {
 
 output "sql_server_name" {
   description = "Name of the Azure SQL Server in rg_bu_eshop."
-  value       = azurerm_mssql_server.sql_server.name
+  value       = module.eshop.sql_server_name
 }
 
 output "sql_server_fqdn" {
   description = "Fully Qualified Domain Name (FQDN) of the Azure SQL Server."
-  value       = azurerm_mssql_server.sql_server.fully_qualified_domain_name
+  value       = module.eshop.sql_server_fqdn
 }
 
 output "sql_database_name" {
   description = "Name of the eShop SQL Database."
-  value       = azurerm_mssql_database.sql_db.name
+  value       = module.eshop.sql_database_name
+}
+
+###############################################################################
+# Private Endpoints
+###############################################################################
+
+output "pe_key_vault_id" {
+  description = "Resource ID of the Key Vault Private Endpoint."
+  value       = module.eshop.pe_key_vault_id
+}
+
+output "pe_sql_id" {
+  description = "Resource ID of the Azure SQL Server Private Endpoint."
+  value       = module.eshop.pe_sql_id
 }
 
 ###############################################################################
@@ -138,10 +152,20 @@ output "sql_database_name" {
 
 output "argocd_namespace" {
   description = "Kubernetes namespace where Argo CD is installed."
-  value       = var.argocd_namespace
+  value       = module.kubernetes_workloads.argocd_namespace
 }
 
 output "argocd_chart_version" {
   description = "Version of the installed Argo CD Helm chart."
-  value       = var.argocd_helm_chart_version
+  value       = module.kubernetes_workloads.argocd_chart_version
+}
+
+output "namespace_bu_shared" {
+  description = "Name of the bu-shared Kubernetes namespace."
+  value       = module.kubernetes_workloads.namespace_bu_shared
+}
+
+output "namespace_bu_eshop" {
+  description = "Name of the bu-eshop Kubernetes namespace."
+  value       = module.kubernetes_workloads.namespace_bu_eshop
 }
