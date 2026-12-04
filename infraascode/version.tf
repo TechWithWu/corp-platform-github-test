@@ -1,5 +1,6 @@
 ###############################################################################
-# Terraform & Provider Requirements
+# Terraform & Provider Version Requirements
+# Pins Terraform CLI, Azure providers, and Kubernetes/Helm providers
 ###############################################################################
 
 terraform {
@@ -23,6 +24,16 @@ terraform {
     random = {
       source  = "hashicorp/random"
       version = "~> 3.6"
+    }
+
+    kubernetes = {
+      source  = "hashicorp/kubernetes"
+      version = "~> 2.35"
+    }
+
+    helm = {
+      source  = "hashicorp/helm"
+      version = "~> 2.17"
     }
   }
 }

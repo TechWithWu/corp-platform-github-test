@@ -1,12 +1,41 @@
 ###############################################################################
 # Providers Configuration
+# Configures Azure, AzAPI, Kubernetes, and Helm providers
 ###############################################################################
 
+data "azurerm_client_config" "current" {}
+
 provider "azurerm" {
-  features {}
+  features {
+    key_vault {
+      purge_soft_delete_on_destroy    = false
+      recover_soft_deleted_key_vaults = true
+    }
+    resource_group {
+      prevent_deletion_if_contains_resources = false
+    }
+  }
   use_oidc = true
 }
 
 provider "azapi" {
   use_oidc = true
+}
+
+# Kubernetes provider dynamically configured from AKS cluster outputs
+provider "kubernetes" {
+  host                   = try(module.aks.admin_cluster_endpoint, module.aks.cluster_portal_fqdn, "")
+  client_certificate     = try(base64decode(module.aks.admin_cluster_certificate), null)
+  client_key             = try(base64decode(module.aks.admin_cluster_key), null)
+  cluster_ca_certificate = try(base64decode(module.aks.cluster_ca_certificate), null)
+}
+
+# Helm provider for deploying Argo CD onto the AKS cluster
+provider "helm" {
+  kubernetes {
+    host                   = try(module.aks.admin_cluster_endpoint, module.aks.cluster_portal_fqdn, "")
+    client_certificate     = try(base64decode(module.aks.admin_cluster_certificate), null)
+    client_key             = try(base64decode(module.aks.admin_cluster_key), null)
+    cluster_ca_certificate = try(base64decode(module.aks.cluster_ca_certificate), null)
+  }
 }

@@ -1,50 +1,186 @@
 ###############################################################################
 # Input Variables
+# Pinned and typed definitions for Azure and Kubernetes infrastructure
 ###############################################################################
 
 variable "environment" {
-  description = "Target deployment environment (e.g., dev, test, prod)."
+  description = "Target deployment tier (e.g. dev, test, staging, prod)."
   type        = string
-  default     = "nonprod"
+  default     = "dev"
 
   validation {
-    condition     = contains(["dev", "development", "test", "stage", "staging", "nonprod", "prod", "production"], lower(var.environment))
-    error_message = "The environment variable must be a recognized tier (e.g., dev, test, staging, nonprod, prod)."
+    condition     = contains(["dev", "development", "test", "stage", "staging", "prod", "production"], lower(var.environment))
+    error_message = "The environment variable must be one of: dev, test, stage, staging, prod."
   }
 }
 
 variable "location" {
-  description = "Default Azure region for resources and ALZ management artifacts."
+  description = "Primary Azure region for all deployed resources."
   type        = string
   default     = "centralus"
 }
 
-variable "enable_telemetry" {
-  description = "Enable Azure Verified Module (AVM) telemetry via modtm."
-  type        = bool
-  default     = false
+variable "organization" {
+  description = "Short organization prefix for resource naming and globally unique identifiers."
+  type        = string
+  default     = "corp"
 }
 
-variable "management_resource_group" {
-  description = "Name of the Azure Resource Group hosting management resources."
+variable "resource_group_bu_shared_name" {
+  description = "Name of the resource group hosting shared business unit resources (AKS, ACR, VNet)."
   type        = string
-  default     = "rg-corp-platform-management"
+  default     = "rg_bu_shared"
 }
 
-variable "log_analytics_workspace_name" {
-  description = "Name of the Log Analytics Workspace."
+variable "resource_group_bu_eshop_name" {
+  description = "Name of the resource group hosting eShop business unit resources (Key Vault, SQL Database)."
   type        = string
-  default     = "corp-platform-log-analytics-workspace"
+  default     = "rg_bu_eshop"
 }
 
-variable "log_analytics_workspace_sku" {
-  description = "The SKU for the Log Analytics Workspace. Defaults to 'Free' (cheapest) for non-prod. Production environments automatically resolve to 'PerGB2018' (moderate cost) unless explicitly overridden."
-  type        = string
-  default     = "Free"
+###############################################################################
+# Networking Variables
+###############################################################################
+
+variable "vnet_address_space" {
+  description = "Address space for the primary Virtual Network in rg_bu_shared."
+  type        = list(string)
+  default     = ["10.100.0.0/16"]
 }
 
-variable "automation_account_name" {
-  description = "Name of the Azure Automation account for management tasks."
+variable "subnet_bu_shared_prefixes" {
+  description = "Address prefix for subnet_bu_shared (hosts AKS cluster nodes and shared workloads)."
+  type        = list(string)
+  default     = ["10.100.0.0/22"]
+}
+
+variable "subnet_bu_eshop_prefixes" {
+  description = "Address prefix for subnet_bu_eshop (hosts eShop service workloads)."
+  type        = list(string)
+  default     = ["10.100.16.0/24"]
+}
+
+variable "subnet_bu_eshop_pe_prefixes" {
+  description = "Address prefix for subnet_bu_eshop_pe dedicated to Private Endpoints."
+  type        = list(string)
+  default     = ["10.100.17.0/24"]
+}
+
+###############################################################################
+# Observability Variables (Existing Resources Only - No Creation)
+###############################################################################
+
+variable "existing_log_analytics_workspace_id" {
+  description = "Resource ID of the existing Azure Log Analytics Workspace used for cluster diagnostics and audit logging. Required; no new workspace is created."
   type        = string
-  default     = "corp-automation"
+
+  validation {
+    condition     = can(regex("^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/Microsoft.OperationalInsights/workspaces/[^/]+$", var.existing_log_analytics_workspace_id)) || var.existing_log_analytics_workspace_id == ""
+    error_message = "The existing_log_analytics_workspace_id must be a valid Azure resource ID or left empty for initial plan testing."
+  }
+}
+
+variable "existing_azure_monitor_workspace_id" {
+  description = "Resource ID of an optional existing Azure Monitor Workspace for Prometheus metrics collection."
+  type        = string
+  default     = null
+}
+
+###############################################################################
+# AKS Cluster Variables
+###############################################################################
+
+variable "aks_kubernetes_version" {
+  description = "Kubernetes version to deploy for the managed AKS cluster."
+  type        = string
+  default     = "1.30"
+}
+
+variable "aks_system_node_count" {
+  description = "Desired number of nodes in the AKS system agent pool."
+  type        = number
+  default     = 2
+}
+
+variable "aks_system_node_min_count" {
+  description = "Minimum node count for autoscaling in the system agent pool."
+  type        = number
+  default     = 2
+}
+
+variable "aks_system_node_max_count" {
+  description = "Maximum node count for autoscaling in the system agent pool."
+  type        = number
+  default     = 5
+}
+
+variable "aks_system_vm_size" {
+  description = "Virtual machine SKU for the AKS system node pool."
+  type        = string
+  default     = "Standard_D4s_v5"
+}
+
+###############################################################################
+# Container Registry Variables
+###############################################################################
+
+variable "acr_sku" {
+  description = "SKU for the Azure Container Registry (Premium required for Private Endpoints and zone redundancy)."
+  type        = string
+  default     = "Premium"
+
+  validation {
+    condition     = contains(["Basic", "Standard", "Premium"], var.acr_sku)
+    error_message = "ACR SKU must be one of: Basic, Standard, Premium."
+  }
+}
+
+###############################################################################
+# Azure SQL & Key Vault Variables
+###############################################################################
+
+variable "sql_admin_username" {
+  description = "Administrator login username for Azure SQL Server."
+  type        = string
+  default     = "sqladmin"
+}
+
+variable "sql_database_sku" {
+  description = "Performance SKU for the eShop Azure SQL Database."
+  type        = string
+  default     = "S0"
+}
+
+variable "sql_entra_admin_login" {
+  description = "Display name / group name for the Entra ID administrator of Azure SQL Server."
+  type        = string
+  default     = "AzureSQLAdmins"
+}
+
+variable "sql_entra_admin_object_id" {
+  description = "Entra ID Object ID for the designated Azure SQL administrator group/service principal (passwordless authentication)."
+  type        = string
+  default     = ""
+}
+
+###############################################################################
+# Argo CD Variables
+###############################################################################
+
+variable "argocd_helm_chart_version" {
+  description = "Version of the official Argo CD Helm chart to install."
+  type        = string
+  default     = "7.8.2"
+}
+
+variable "argocd_namespace" {
+  description = "Kubernetes namespace to install Argo CD into."
+  type        = string
+  default     = "argocd"
+}
+
+variable "argocd_server_service_type" {
+  description = "Kubernetes service type for the Argo CD server (e.g. ClusterIP or LoadBalancer)."
+  type        = string
+  default     = "ClusterIP"
 }

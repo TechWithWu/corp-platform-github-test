@@ -1,22 +1,37 @@
 ###############################################################################
-# Locals
+# Local Variables
+# Computes consistent resource naming, unique identifiers, and standard tags
 ###############################################################################
 
 locals {
-  organization = "corp-platform"
-
-  # Determine if target environment is production
   is_production = lower(var.environment) == "prod" || lower(var.environment) == "production"
 
-  # Dynamic SKU evaluation:
-  # - Non-production / dev: "Free" (cheapest tier)
-  # - Production: "PerGB2018" (moderate / modern pay-as-you-go cost, avoiding high-commitment CapacityReservation)
-  log_analytics_workspace_sku = local.is_production ? "PerGB2018" : (var.log_analytics_workspace_sku != null && var.log_analytics_workspace_sku != "" ? var.log_analytics_workspace_sku : "Free")
+  # Normalized organization string
+  org_clean = lower(replace(var.organization, "/[^a-zA-Z0-9]/", ""))
 
+  # Resource Names
+  vnet_name          = "vnet-bu-shared-${var.environment}"
+  aks_cluster_name   = "aks-bu-shared-${var.environment}"
+  aks_dns_prefix     = "aks-shared-${var.environment}"
+  nsg_eshop_name     = "nsg-bu-eshop-${var.environment}"
+  
+  # Globally unique names for Azure PaaS services (ACR, Key Vault, Azure SQL)
+  acr_name           = "cr${local.org_clean}${lower(var.environment)}${random_id.unique.hex}"
+  key_vault_name     = "kv-eshop-${lower(var.environment)}-${random_id.unique.hex}"
+  sql_server_name    = "sql-eshop-${lower(var.environment)}-${random_id.unique.hex}"
+  sql_database_name  = "sqldb-eshop-${lower(var.environment)}"
+
+  # Subnet Name Constants
+  subnet_shared_name = "subnet_bu_shared"
+  subnet_eshop_name  = "subnet_bu_eshop"
+  subnet_pe_name     = "subnet_bu_eshop_pe"
+
+  # Standard resource tags
   tags = {
-    Environment    = var.environment
-    ManagementType = "alz"
-    ManagedBy      = "terraform"
-    Organization   = local.organization
+    Environment  = var.environment
+    Organization = var.organization
+    ManagedBy    = "terraform"
+    Architecture = "azure-verified-modules"
+    Workload     = "aks-shared-and-eshop"
   }
 }
