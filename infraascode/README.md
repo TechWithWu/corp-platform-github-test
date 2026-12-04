@@ -23,7 +23,7 @@ infraascode/
 │       ├── backend.hcl
 │       └── terraform.tfvars
 └── modules/                   # Reusable, self-contained sub-modules
-    ├── network/               # VNet (AVM), subnets, and subnet_bu_eshop NSG
+    ├── network/               # VNet (AVM) and AKS node subnet
     │   ├── main.tf
     │   ├── variables.tf
     │   └── outputs.tf
@@ -31,7 +31,7 @@ infraascode/
     │   ├── main.tf
     │   ├── variables.tf
     │   └── outputs.tf
-    ├── eshop/                 # rg_bu_eshop, Key Vault (AVM), Azure SQL, Private Endpoints, Connectors
+    ├── eshop/                 # rg_bu_eshop, public Key Vault/SQL endpoints, Connectors
     │   ├── main.tf
     │   ├── variables.tf
     │   └── outputs.tf
@@ -46,40 +46,14 @@ infraascode/
 ## Architecture Overview
 
 ```
-                                      +-----------------------------------------------------+
-                                      |            Virtual Network (10.100.0.0/16)          |
-+-----------------------------------+ |                                                     |
-|       rg_bu_shared                | | +-------------------------------------------------+ |
-| (modules/shared_platform)         | | | subnet_bu_shared (10.100.0.0/22)                | |
-| +-------------------------------+ | | | - AKS System Nodes (Azure CNI Overlay + Cilium) | |
-| | AKS Cluster (AVM Managed)     |-+-+-+ - Argo CD (GitOps deployment)                   | |
-| | - Kubelet Identity (AcrPull)  | | | +-------------------------------------------------+ |
-| +---------------+---------------+ | |                                                     |
-|                 | (AcrPull)       | |                                                     |
-|                 v                 | |                                                     |
-| +-------------------------------+ | |                                                     |
-| | Azure Container Registry (AVM)| | |                                                     |
-| | - Admin User: Disabled        | | |                                                     |
-| +-------------------------------+ | |                                                     |
-+-----------------------------------+ |                                                     |
-                                      | +-------------------------------------------------+ |
-+-----------------------------------+ | | subnet_bu_eshop (10.100.16.0/24)                | |
-|       rg_bu_eshop                 | | | - NSG: Inbound allowed ONLY from shared subnet  | |
-| (modules/eshop)                   | | +-------------------------------------------------+ |
-| +-------------------------------+ | |                                                     |
-| | Azure Key Vault (AVM)         | | | +-------------------------------------------------+ |
-| | - Default Action: Deny        | | | | subnet_bu_eshop_pe (10.100.17.0/24)             | |
-| | - VNet ACL: subnet_bu_shared  | | | | - Private Endpoint: Key Vault (vault)           | |
-| +-------------------------------+ | | | - Private Endpoint: Azure SQL (sqlServer)       | |
-|                                   | | +-------------------------------------------------+ |
-| +-------------------------------+ | +-----------------------------------------------------+
-| | Azure SQL Server & Database   |
-| | - Public Access: Disabled     |
-| | - Entra ID Passwordless Admin |
-| +-------------------------------+
-|
-| - Passwordless Service Connectors link AKS compute to Key Vault, Azure SQL DB, and ACR
-+-----------------------------------+
+rg_bu_shared:
+  VNet/subnet_bu_shared -> AKS (Azure CNI Overlay + AKS-managed Cilium)
+                           Argo CD and workload namespaces
+  ACR <- AKS kubelet identity (AcrPull)
+
+rg_bu_eshop:
+  Key Vault and Azure SQL on public service endpoints
+  AKS connects through passwordless managed identity
 ```
 
 ---
@@ -88,10 +62,10 @@ infraascode/
 
 | Component | Module / Provider Source | Pinned Version | Purpose |
 |---|---|---|---|
-| **Virtual Network** | `Azure/avm-res-network-virtualnetwork/azurerm` | `~> 0.8.0` | Orchestrates VNet, subnets, service endpoints, and NSG links |
+| **Virtual Network** | `Azure/avm-res-network-virtualnetwork/azurerm` | `~> 0.8.0` | Provisions the AKS VNet and node subnet |
 | **Container Registry** | `Azure/avm-res-containerregistry-registry/azurerm` | `~> 0.4.0` | Secure registry with `admin_enabled = false` |
 | **AKS Cluster** | `Azure/avm-res-containerservice-managedcluster/azurerm` | `~> 0.3.0` | Managed Kubernetes with Cilium eBPF and Azure CNI Overlay |
-| **Key Vault** | `Azure/avm-res-keyvault-vault/azurerm` | `~> 0.9.0` | Secret store with default network deny and RBAC auth |
+| **Key Vault** | `Azure/avm-res-keyvault-vault/azurerm` | `~> 0.9.0` | Secret store with RBAC auth and public endpoint |
 | **Azure Provider** | `hashicorp/azurerm` | `~> 4.35` | Core Azure resource lifecycle provider |
 | **AzAPI Provider** | `Azure/azapi` | `~> 2.12` | Manages Azure Service Connector (Microsoft.ServiceLinker) |
 | **Kubernetes / Helm** | `hashicorp/kubernetes` & `hashicorp/helm` | `~> 2.35` & `~> 2.17` | Deploys Argo CD Helm chart & Cilium baseline policies |
@@ -105,22 +79,20 @@ infraascode/
 - **Service Connector**: Azure Service Connector (`azapi_resource` under `Microsoft.ServiceLinker/linkers`) connects the AKS compute workload to Azure Key Vault, Azure SQL, and ACR using `systemAssignedIdentity` authentication.
 - **Role Assignments**: Managed identity is assigned `Key Vault Secrets User` and `SQL DB Contributor` roles.
 
-### 2. Network Isolation & Microsegmentation
-- **Virtual Network Rules**: Key Vault and Azure SQL Server explicitly whitelist traffic from `subnet_bu_shared`.
-- **NSG on `subnet_bu_eshop`**:
-  - `Allow-SQL-From-SharedSubnet` (priority 100): Port 1433 TCP from `10.100.0.0/22`.
-  - `Allow-HTTPS-From-SharedSubnet` (priority 110): Port 443 TCP from `10.100.0.0/22`.
-  - `Deny-All-Other-Inbound` (priority 1000): Default deny for any other inbound source.
-- **Private Endpoints**: Both Key Vault and Azure SQL are accessible via dedicated private endpoints in `subnet_bu_eshop_pe` accompanied by private DNS zone links (`privatelink.vaultcore.azure.net` and `privatelink.database.windows.net`).
+### 2. Network and Service Access
+- The VNet and `subnet_bu_shared` are retained for AKS nodes; eShop resources use their public Azure service endpoints.
+- Key Vault and SQL use public endpoints without VNet access restrictions; the SQL firewall allows Azure-hosted services to connect.
+- Cilium policies on AKS provide the workload-level namespace and port controls described below.
 
 ### 3. Observability (Existing Resources Only)
-- No new Log Analytics Workspace or Azure Monitor infrastructure is created.
-- Existing workspace IDs are injected through `existing_log_analytics_workspace_id` and wired into AKS cluster and Key Vault diagnostic settings.
+- No new Log Analytics or Azure Monitor workspaces are created.
+- `existing_log_analytics_workspace_id` configures AKS diagnostics and Key Vault diagnostic settings.
+- Set `azure_monitor_workspace_id` to an existing Azure Monitor Workspace ID to enable AKS managed Prometheus metrics and associate their data collection rule with that workspace; leave it `null` to disable managed Prometheus.
 
-### 4. Cilium & Baseline Kubernetes Policies
-- AKS is initialized with `network_plugin = "azure"`, `network_plugin_mode = "overlay"`, `network_data_plane = "cilium"`, and `network_policy = "cilium"`.
-- Baseline policies enforced:
-  - `default-deny-cross-namespace-ingress`: Blocks unapproved cross-namespace pod traffic in `bu-eshop` and `bu-shared`.
+### 4. Cilium & Baseline Network Policies
+- AKS installs and manages Cilium through `network_plugin = "azure"`, `network_plugin_mode = "overlay"`, `network_data_plane = "cilium"`, and `network_policy = "cilium"`. Do not deploy a second Cilium Helm release.
+- CiliumNetworkPolicy resources manage the baseline rules:
+  - Same-namespace ingress is allowed in `bu-eshop` and `bu-shared`; cross-namespace ingress requires an explicit allowance.
   - `allow-coredns-egress`: Permits UDP/TCP port 53 traffic to `kube-system` CoreDNS.
   - `allow-observability-metrics`: Permits Prometheus / metric scraping from `kube-system`.
   - `allow-traffic-from-bu-shared`: Permits authorized shared platform services to query eShop workloads on ports 8080/443.

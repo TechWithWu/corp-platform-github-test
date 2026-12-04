@@ -54,18 +54,6 @@ variable "subnet_bu_shared_prefixes" {
   default     = ["10.100.0.0/22"]
 }
 
-variable "subnet_bu_eshop_prefixes" {
-  description = "Address prefix for subnet_bu_eshop (hosts eShop service workloads)."
-  type        = list(string)
-  default     = ["10.100.16.0/24"]
-}
-
-variable "subnet_bu_eshop_pe_prefixes" {
-  description = "Address prefix for subnet_bu_eshop_pe dedicated to Private Endpoints."
-  type        = list(string)
-  default     = ["10.100.17.0/24"]
-}
-
 ###############################################################################
 # Observability Variables (Existing Resources Only - No Creation)
 ###############################################################################
@@ -80,10 +68,15 @@ variable "existing_log_analytics_workspace_id" {
   }
 }
 
-variable "existing_azure_monitor_workspace_id" {
-  description = "Resource ID of an optional existing Azure Monitor Workspace for Prometheus metrics collection."
+variable "azure_monitor_workspace_id" {
+  description = "Resource ID of an existing Azure Monitor Workspace for AKS managed Prometheus metrics. Leave null to disable managed Prometheus."
   type        = string
   default     = null
+
+  validation {
+    condition     = var.azure_monitor_workspace_id == null || can(regex("^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/Microsoft\\.Monitor/accounts/[^/]+$", var.azure_monitor_workspace_id))
+    error_message = "The azure_monitor_workspace_id must be a valid Azure Monitor Workspace resource ID or null."
+  }
 }
 
 ###############################################################################
@@ -125,7 +118,7 @@ variable "aks_system_vm_size" {
 ###############################################################################
 
 variable "acr_sku" {
-  description = "SKU for the Azure Container Registry (Premium required for Private Endpoints and zone redundancy)."
+  description = "SKU for the Azure Container Registry."
   type        = string
   default     = "Premium"
 

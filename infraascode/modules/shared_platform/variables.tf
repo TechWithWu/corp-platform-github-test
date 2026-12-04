@@ -1,3 +1,11 @@
+terraform {
+  required_providers {
+    azapi = {
+      source = "Azure/azapi"
+    }
+  }
+}
+
 variable "location" {
   description = "Azure region for the shared platform resources."
   type        = string
@@ -62,6 +70,12 @@ variable "aks_system_vm_size" {
   description = "Virtual machine SKU for the AKS system node pool."
   type        = string
   default     = "Standard_D4s_v5"
+}
+
+variable "azure_monitor_workspace_id" {
+  description = "Resource ID of an existing Azure Monitor Workspace for AKS managed Prometheus metrics."
+  type        = string
+  default     = null
 }
 
 variable "existing_log_analytics_workspace_id" {

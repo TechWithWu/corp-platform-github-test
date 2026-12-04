@@ -15,15 +15,12 @@ resource "random_id" "unique" {
 module "network" {
   source = "./modules/network"
 
-  location                    = var.location
-  resource_group_name         = var.resource_group_bu_shared_name
-  vnet_name                   = local.vnet_name
-  address_space               = var.vnet_address_space
-  subnet_bu_shared_prefixes   = var.subnet_bu_shared_prefixes
-  subnet_bu_eshop_prefixes    = var.subnet_bu_eshop_prefixes
-  subnet_bu_eshop_pe_prefixes = var.subnet_bu_eshop_pe_prefixes
-  nsg_name                    = local.nsg_eshop_name
-  tags                        = local.tags
+  location                  = var.location
+  resource_group_name       = var.resource_group_bu_shared_name
+  vnet_name                 = local.vnet_name
+  address_space             = var.vnet_address_space
+  subnet_bu_shared_prefixes = var.subnet_bu_shared_prefixes
+  tags                      = local.tags
 }
 
 ###############################################################################
@@ -47,6 +44,7 @@ module "shared_platform" {
   aks_system_node_min_count           = var.aks_system_node_min_count
   aks_system_node_max_count           = var.aks_system_node_max_count
   aks_system_vm_size                  = var.aks_system_vm_size
+  azure_monitor_workspace_id          = var.azure_monitor_workspace_id
   existing_log_analytics_workspace_id = var.existing_log_analytics_workspace_id
   tags                                = local.tags
 
@@ -55,8 +53,7 @@ module "shared_platform" {
 
 ###############################################################################
 # 3. eShop Business Unit Sub-Module
-# Provisions rg_bu_eshop, AVM Key Vault, Azure SQL, Private Endpoints,
-# Private DNS, and Passwordless Service Connectors
+# Provisions rg_bu_eshop, AVM Key Vault, Azure SQL, and Passwordless Service Connectors
 ###############################################################################
 
 module "eshop" {
@@ -64,9 +61,6 @@ module "eshop" {
 
   location                            = var.location
   resource_group_name                 = var.resource_group_bu_eshop_name
-  vnet_id                             = module.network.vnet_id
-  subnet_shared_id                    = module.network.subnet_bu_shared_id
-  subnet_pe_id                        = module.network.subnet_bu_eshop_pe_id
   key_vault_name                      = local.key_vault_name
   sql_server_name                     = local.sql_server_name
   sql_database_name                   = local.sql_database_name

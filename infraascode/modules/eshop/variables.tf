@@ -1,3 +1,11 @@
+terraform {
+  required_providers {
+    azapi = {
+      source = "Azure/azapi"
+    }
+  }
+}
+
 variable "location" {
   description = "Azure region for eShop business unit resources."
   type        = string
@@ -5,21 +13,6 @@ variable "location" {
 
 variable "resource_group_name" {
   description = "Name of the resource group hosting eShop resources."
-  type        = string
-}
-
-variable "vnet_id" {
-  description = "Resource ID of the primary Virtual Network."
-  type        = string
-}
-
-variable "subnet_shared_id" {
-  description = "Resource ID of subnet_bu_shared for network ACL whitelisting."
-  type        = string
-}
-
-variable "subnet_pe_id" {
-  description = "Resource ID of subnet_bu_eshop_pe dedicated to Private Endpoints."
   type        = string
 }
 

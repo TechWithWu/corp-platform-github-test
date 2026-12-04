@@ -41,25 +41,30 @@ module "aks" {
   }
 
   # Cilium data plane & network policy enforcement on Azure CNI Overlay
-  network_plugin      = "azure"
-  network_plugin_mode = "overlay"
-  network_data_plane  = "cilium"
-  network_policy      = "cilium"
-
-  vnet_subnet_id = var.aks_subnet_id
-
-  default_node_pool = {
-    name                = "systempool"
-    vm_size             = var.aks_system_vm_size
-    node_count          = var.aks_system_node_count
-    min_count           = var.aks_system_node_min_count
-    max_count           = var.aks_system_node_max_count
-    enable_auto_scaling = true
-    os_disk_size_gb     = 128
-    vnet_subnet_id      = var.aks_subnet_id
+  network_profile = {
+    network_plugin      = "azure"
+    network_plugin_mode = "overlay"
+    network_data_plane  = "cilium"
+    network_policy      = "cilium"
   }
 
-  # Observability: Consumes existing Log Analytics Workspace without creating new monitoring resources
+  monitor_metrics = var.azure_monitor_workspace_id != null ? {
+    annotations_allowed = ""
+    labels_allowed      = ""
+  } : null
+
+  default_node_pool = {
+    name                 = "systempool"
+    vm_size              = var.aks_system_vm_size
+    node_count           = var.aks_system_node_count
+    min_count            = var.aks_system_node_min_count
+    max_count            = var.aks_system_node_max_count
+    auto_scaling_enabled = true
+    os_disk_size_gb      = 128
+    vnet_subnet_id       = var.aks_subnet_id
+  }
+
+  # Observability: Sends cluster diagnostics to the existing Log Analytics Workspace
   diagnostic_settings = var.existing_log_analytics_workspace_id != "" ? {
     aks_diagnostics = {
       name                  = "aks-diagnostics"
@@ -68,6 +73,57 @@ module "aks" {
   } : {}
 
   tags = var.tags
+}
+
+# Connect AKS managed Prometheus metrics to the existing Azure Monitor Workspace.
+resource "azurerm_monitor_data_collection_endpoint" "aks_prometheus" {
+  count = var.azure_monitor_workspace_id != null ? 1 : 0
+
+  name                = substr("MSProm-${var.location}-${var.aks_cluster_name}", 0, 44)
+  resource_group_name = azurerm_resource_group.rg_bu_shared.name
+  location            = var.location
+  kind                = "Linux"
+
+  tags = var.tags
+}
+
+resource "azurerm_monitor_data_collection_rule" "aks_prometheus" {
+  count = var.azure_monitor_workspace_id != null ? 1 : 0
+
+  name                        = substr("MSProm-${var.location}-${var.aks_cluster_name}", 0, 64)
+  resource_group_name         = azurerm_resource_group.rg_bu_shared.name
+  location                    = var.location
+  data_collection_endpoint_id = azurerm_monitor_data_collection_endpoint.aks_prometheus[0].id
+  kind                        = "Linux"
+
+  destinations {
+    monitor_account {
+      monitor_account_id = var.azure_monitor_workspace_id
+      name               = "azure-monitor-workspace"
+    }
+  }
+
+  data_flow {
+    streams      = ["Microsoft-PrometheusMetrics"]
+    destinations = ["azure-monitor-workspace"]
+  }
+
+  data_sources {
+    prometheus_forwarder {
+      name    = "prometheus-metrics"
+      streams = ["Microsoft-PrometheusMetrics"]
+    }
+  }
+
+  tags = var.tags
+}
+
+resource "azurerm_monitor_data_collection_rule_association" "aks_prometheus" {
+  count = var.azure_monitor_workspace_id != null ? 1 : 0
+
+  name                    = "prometheus-metrics"
+  target_resource_id      = module.aks.resource_id
+  data_collection_rule_id = azurerm_monitor_data_collection_rule.aks_prometheus[0].id
 }
 
 # 4. Role Assignment: Grant AKS Kubelet AcrPull permissions on ACR (Passwordless Image Pulls)

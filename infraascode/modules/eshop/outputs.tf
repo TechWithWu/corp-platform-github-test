@@ -37,13 +37,3 @@ output "sql_database_name" {
   description = "Name of the eShop SQL Database."
   value       = azurerm_mssql_database.sql_db.name
 }
-
-output "pe_key_vault_id" {
-  description = "Resource ID of the Key Vault Private Endpoint."
-  value       = azurerm_private_endpoint.pe_key_vault.id
-}
-
-output "pe_sql_id" {
-  description = "Resource ID of the SQL Server Private Endpoint."
-  value       = azurerm_private_endpoint.pe_sql.id
-}

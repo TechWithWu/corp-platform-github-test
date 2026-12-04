@@ -46,16 +46,6 @@ output "subnet_bu_shared_id" {
   value       = module.network.subnet_bu_shared_id
 }
 
-output "subnet_bu_eshop_id" {
-  description = "Subnet ID of subnet_bu_eshop (where eShop resources reside)."
-  value       = module.network.subnet_bu_eshop_id
-}
-
-output "subnet_bu_eshop_pe_id" {
-  description = "Subnet ID dedicated to Private Endpoints."
-  value       = module.network.subnet_bu_eshop_pe_id
-}
-
 ###############################################################################
 # AKS Cluster
 ###############################################################################
@@ -130,20 +120,6 @@ output "sql_server_fqdn" {
 output "sql_database_name" {
   description = "Name of the eShop SQL Database."
   value       = module.eshop.sql_database_name
-}
-
-###############################################################################
-# Private Endpoints
-###############################################################################
-
-output "pe_key_vault_id" {
-  description = "Resource ID of the Key Vault Private Endpoint."
-  value       = module.eshop.pe_key_vault_id
-}
-
-output "pe_sql_id" {
-  description = "Resource ID of the Azure SQL Server Private Endpoint."
-  value       = module.eshop.pe_sql_id
 }
 
 ###############################################################################

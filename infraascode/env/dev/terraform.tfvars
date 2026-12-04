@@ -9,10 +9,11 @@ resource_group_bu_shared_name = "rg_bu_shared_dev"
 resource_group_bu_eshop_name  = "rg_bu_eshop_dev"
 
 # Network CIDRs
-vnet_address_space          = ["10.100.0.0/16"]
-subnet_bu_shared_prefixes   = ["10.100.0.0/22"]
-subnet_bu_eshop_prefixes    = ["10.100.16.0/24"]
-subnet_bu_eshop_pe_prefixes = ["10.100.17.0/24"]
+vnet_address_space        = ["10.100.0.0/16"]
+subnet_bu_shared_prefixes = ["10.100.0.0/22"]
+
+# Optional: Existing Azure Monitor Workspace ID for AKS managed Prometheus
+azure_monitor_workspace_id = null
 
 # Existing Observability Workspace ID
 existing_log_analytics_workspace_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-corp-monitoring/providers/Microsoft.OperationalInsights/workspaces/corp-platform-log-analytics"
