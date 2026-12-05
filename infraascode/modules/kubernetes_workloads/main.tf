@@ -4,21 +4,6 @@
 ###############################################################################
 
 # 1. Application Namespaces
-moved {
-  from = kubernetes_namespace.bu_shared
-  to   = kubernetes_namespace.bu_supply
-}
-
-moved {
-  from = kubernetes_manifest.bu_shared_allow_same_namespace_ingress
-  to   = kubernetes_manifest.bu_supply_allow_same_namespace_ingress
-}
-
-moved {
-  from = kubernetes_manifest.bu_shared_allow_dns_egress
-  to   = kubernetes_manifest.bu_supply_allow_dns_egress
-}
-
 resource "kubernetes_namespace" "bu_supply" {
   metadata {
     name = var.aks_namespace_supply

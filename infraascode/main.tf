@@ -7,16 +7,6 @@ resource "random_id" "unique" {
   byte_length = 4
 }
 
-moved {
-  from = module.shared_platform
-  to   = module.aks_platform
-}
-
-moved {
-  from = module.eshop
-  to   = module.corp_bu_eshop
-}
-
 ###############################################################################
 # 1. Network Sub-Module
 # Provisions the AKS VNet and node subnet using AVM
