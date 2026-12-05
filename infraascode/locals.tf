@@ -19,8 +19,6 @@ locals {
   sql_server_name          = "sql-eshop-${lower(var.environment)}-${random_id.unique.hex}"
   sql_database_name        = "sqldb-eshop-${lower(var.environment)}"
   supply_key_vault_name    = "kv-supply-${lower(var.environment)}-${random_id.unique.hex}"
-  supply_sql_server_name   = "sql-supply-${lower(var.environment)}-${random_id.unique.hex}"
-  supply_sql_database_name = "sqldb-supply-${lower(var.environment)}"
   eshop_workload_identity  = "id-${lower(var.environment)}-eshop"
   supply_workload_identity = "id-${lower(var.environment)}-supply"
 

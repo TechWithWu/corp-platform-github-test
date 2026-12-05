@@ -68,12 +68,12 @@ output "workload_identity_supply_service_account" {
 }
 
 output "workload_identity_supply_principal_id" {
-  description = "Principal ID of the supply workload identity, used when creating its SQL database user."
+  description = "Principal ID of the supply workload identity."
   value       = module.corp_bu_supply.workload_identity_principal_id
 }
 
 output "workload_identity_supply_name" {
-  description = "Name of the supply workload identity, used when creating its SQL database user."
+  description = "Name of the supply workload identity."
   value       = module.corp_bu_supply.workload_identity_name
 }
 
@@ -192,21 +192,6 @@ output "key_vault_supply_id" {
   value       = module.corp_bu_supply.key_vault_id
 }
 
-output "sql_supply_server_name" {
-  description = "Name of the supply Azure SQL Server."
-  value       = module.corp_bu_supply.sql_server_name
-}
-
-output "sql_supply_server_fqdn" {
-  description = "Fully Qualified Domain Name of the supply Azure SQL Server."
-  value       = module.corp_bu_supply.sql_server_fqdn
-}
-
-output "sql_supply_database_name" {
-  description = "Name of the supply SQL Database."
-  value       = module.corp_bu_supply.sql_database_name
-}
-
 ###############################################################################
 # Argo CD & Kubernetes
 ###############################################################################
@@ -221,9 +206,9 @@ output "argocd_chart_version" {
   value       = module.kubernetes_workloads.argocd_chart_version
 }
 
-output "namespace_bu_shared" {
+output "namespace_bu_supply" {
   description = "Configured name of the supply Kubernetes namespace."
-  value       = module.kubernetes_workloads.namespace_bu_shared
+  value       = module.kubernetes_workloads.namespace_bu_supply
 }
 
 output "namespace_bu_eshop" {

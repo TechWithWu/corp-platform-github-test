@@ -90,7 +90,7 @@ module "corp_bu_eshop" {
 
 ###############################################################################
 # 4. corp-bu-supply Sub-Module
-# Provisions supply's resource group, Key Vault, Azure SQL, and workload identity integration
+# Provisions supply's resource group, Key Vault, and workload identity integration
 ###############################################################################
 
 module "corp_bu_supply" {
@@ -99,12 +99,6 @@ module "corp_bu_supply" {
   location                            = var.location
   resource_group_name                 = var.resource_group_bu_supply_name
   key_vault_name                      = local.supply_key_vault_name
-  sql_server_name                     = local.supply_sql_server_name
-  sql_database_name                   = local.supply_sql_database_name
-  sql_admin_username                  = var.sql_admin_username
-  sql_database_sku                    = var.sql_database_sku
-  sql_entra_admin_login               = var.sql_entra_admin_login
-  sql_entra_admin_object_id           = var.sql_entra_admin_object_id
   aks_oidc_issuer_url                 = module.aks_platform.oidc_issuer_url
   kubernetes_namespace                = var.aks_namespace_supply
   workload_identity_name              = local.supply_workload_identity

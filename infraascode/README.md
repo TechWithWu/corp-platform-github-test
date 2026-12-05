@@ -1,6 +1,6 @@
 # Modular Azure & Kubernetes Infrastructure as Code (AVM)
 
-This directory contains modular Terraform configuration organized into sub-modules under `modules/` leveraging official **Azure Verified Modules (AVM)** to provision secure, enterprise-grade cloud infrastructure spanning shared business platform services (`rg_bu_shared`), the eShop business unit (`rg_bu_eshop`), and the supply business unit (`rg_bu_supply`). Each business unit owns its Key Vault, Azure SQL resources, and AKS workload identity integration.
+This directory contains modular Terraform configuration organized into sub-modules under `modules/` leveraging official **Azure Verified Modules (AVM)** to provision secure, enterprise-grade cloud infrastructure spanning shared business platform services (`rg_bu_shared`), the eShop business unit (`rg_bu_eshop`), and the supply business unit (`rg_bu_supply`). Each business unit owns its Key Vault and AKS workload identity integration; Azure SQL resources are provisioned for eShop.
 
 ---
 
@@ -35,7 +35,7 @@ infraascode/
     │   ├── main.tf
     │   ├── variables.tf
     │   └── outputs.tf
-    ├── corp-bu-supply/        # Supply Key Vault/SQL and federated workload identity
+    ├── corp-bu-supply/        # Supply Key Vault and federated workload identity
     │   ├── main.tf
     │   ├── variables.tf
     │   └── outputs.tf
@@ -60,7 +60,7 @@ rg_bu_eshop:
   AKS uses an eShop-scoped workload identity
 
 rg_bu_supply:
-  Key Vault, Azure SQL, and a supply-scoped workload identity in a separate resource group
+  Key Vault and a supply-scoped workload identity in a separate resource group
 ```
 
 ---
@@ -88,7 +88,7 @@ rg_bu_supply:
 
 ### 2. Network and Service Access
 - The VNet and `subnet_bu_shared` are retained for AKS nodes; eShop resources use their public Azure service endpoints.
-- Key Vault and SQL use public endpoints without VNet access restrictions; the SQL firewall allows Azure-hosted services to connect.
+- Key Vault and eShop SQL use public endpoints without VNet access restrictions; the SQL firewall allows Azure-hosted services to connect.
 - Cilium policies on AKS provide the workload-level namespace and port controls described below.
 
 ### 3. Observability (Existing Resources Only)
@@ -100,16 +100,16 @@ rg_bu_supply:
 - AKS installs and manages Cilium through `network_plugin = "azure"`, `network_plugin_mode = "overlay"`, `network_data_plane = "cilium"`, and `network_policy = "cilium"`. Do not deploy a second Cilium Helm release.
 - CiliumNetworkPolicy resources manage the baseline rules:
   - Same-namespace ingress is allowed in the configured supply and eShop namespaces, with a kube-system-only metrics exception.
-  - The supply and eShop namespaces have no cross-namespace ingress or egress allowances and cannot communicate with each other.
+  - Application ingress is limited to same-namespace pods, with a kube-system metrics exception for eShop; neither BU has cross-namespace egress allowances, so they cannot communicate with each other.
   - `allow-coredns-egress`: Permits UDP/TCP port 53 traffic to `kube-system` CoreDNS.
   - `allow-observability-metrics`: Permits Prometheus / metric scraping from `kube-system`.
-  - Each business unit's workload identity policy permits only labeled workload pods to reach Microsoft Entra ID and its own Key Vault over HTTPS and SQL Server over TCP 1433.
+  - Each business unit's workload identity policy permits only labeled workload pods to reach Microsoft Entra ID and its own Key Vault over HTTPS. The eShop policy additionally permits SQL Server access.
 
-### 5. Key Vault CSI and SQL Workload Identity
+### 5. Key Vault CSI and Workload Identity
 - AKS enables the OIDC issuer, workload identity, and the Key Vault Secrets Store CSI add-on with secret rotation.
 - Each business unit module creates a user-assigned managed identity, federated credential bound to its namespace's `workload-identity` service account, and a `Key Vault Secrets User` role assignment scoped only to that unit's vault.
 - Set `eshop_key_vault_secret_names` and/or `supply_key_vault_secret_names` to existing secret names in the corresponding vault. A `SecretProviderClass` is created when a list is non-empty; the application pod must use service account `workload-identity`, include label `azure.workload.identity/use: "true"`, and mount the CSI volume using `secretProviderClass: azure-keyvault-secrets`.
-- To authenticate to Azure SQL, applications use the same federated identity to request a token for `https://database.windows.net/`. Create a contained database user once for each identity, then grant only the needed database roles. Run against the appropriate database as its Entra administrator:
+- eShop applications authenticate to Azure SQL using the federated identity to request a token for `https://database.windows.net/`. Create a contained database user, then grant only the needed database roles. Run against the eShop database as its Entra administrator:
 
   ```sql
   CREATE USER [<workload-identity-name>] FROM EXTERNAL PROVIDER
@@ -118,7 +118,7 @@ rg_bu_supply:
   ALTER ROLE db_datawriter ADD MEMBER [<workload-identity-name>];
   ```
 
-- Terraform outputs `workload_identity_*_name`, `workload_identity_*_client_id`, `workload_identity_*_principal_id`, service account names, and SQL server endpoints for application and database setup. The SQL role statements are examples; adjust them to the application's least-privilege needs.
+- Terraform outputs `workload_identity_*_name`, `workload_identity_*_client_id`, `workload_identity_*_principal_id`, and service account names. eShop SQL server endpoints are also available for application and database setup. The SQL role statements are examples; adjust them to the application's least-privilege needs.
 
 ### 6. Environment-specific names
 - Set `aks_cluster_name`, `aks_namespace_supply`, and `aks_namespace_eshop` in `env/{environment}/terraform.tfvars`; the cluster and namespace names are not hardcoded in the workload module.
@@ -128,7 +128,7 @@ rg_bu_supply:
 - Installed via official Helm chart (`https://argoproj.github.io/argo-helm`) into dedicated namespace `argocd`.
 
 ### 8. Cost-optimized SKUs
-- ACR uses **Basic**, Azure SQL uses **Basic** (2 GB limit), and Key Vault uses **Standard**.
+- ACR uses **Basic**, the eShop Azure SQL Database uses **Basic** (2 GB limit), and Key Vault uses **Standard**.
 - AKS uses the **Free** control-plane tier with **Standard_B2s** system nodes.
 
 ---

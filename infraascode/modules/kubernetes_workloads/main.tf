@@ -4,7 +4,22 @@
 ###############################################################################
 
 # 1. Application Namespaces
-resource "kubernetes_namespace" "bu_shared" {
+moved {
+  from = kubernetes_namespace.bu_shared
+  to   = kubernetes_namespace.bu_supply
+}
+
+moved {
+  from = kubernetes_manifest.bu_shared_allow_same_namespace_ingress
+  to   = kubernetes_manifest.bu_supply_allow_same_namespace_ingress
+}
+
+moved {
+  from = kubernetes_manifest.bu_shared_allow_dns_egress
+  to   = kubernetes_manifest.bu_supply_allow_dns_egress
+}
+
+resource "kubernetes_namespace" "bu_supply" {
   metadata {
     name = var.aks_namespace_supply
     labels = {
@@ -148,13 +163,13 @@ resource "kubernetes_manifest" "eshop_allow_observability" {
   }
 }
 
-resource "kubernetes_manifest" "bu_shared_allow_same_namespace_ingress" {
+resource "kubernetes_manifest" "bu_supply_allow_same_namespace_ingress" {
   manifest = {
     apiVersion = "cilium.io/v2"
     kind       = "CiliumNetworkPolicy"
     metadata = {
       name      = "allow-same-namespace-ingress"
-      namespace = kubernetes_namespace.bu_shared.metadata[0].name
+      namespace = kubernetes_namespace.bu_supply.metadata[0].name
     }
     spec = {
       endpointSelector = {}
@@ -169,13 +184,13 @@ resource "kubernetes_manifest" "bu_shared_allow_same_namespace_ingress" {
   }
 }
 
-resource "kubernetes_manifest" "bu_shared_allow_dns_egress" {
+resource "kubernetes_manifest" "bu_supply_allow_dns_egress" {
   manifest = {
     apiVersion = "cilium.io/v2"
     kind       = "CiliumNetworkPolicy"
     metadata = {
       name      = "allow-coredns-egress"
-      namespace = kubernetes_namespace.bu_shared.metadata[0].name
+      namespace = kubernetes_namespace.bu_supply.metadata[0].name
     }
     spec = {
       endpointSelector = {}

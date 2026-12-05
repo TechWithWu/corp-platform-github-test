@@ -60,7 +60,7 @@ resource "azurerm_mssql_server" "sql_server" {
   azuread_administrator {
     login_username              = var.sql_entra_admin_login
     object_id                   = coalesce(var.sql_entra_admin_object_id, data.azurerm_client_config.current.object_id)
-    azuread_authentication_only = true
+    azuread_authentication_only = false
   }
 
   tags = var.tags
