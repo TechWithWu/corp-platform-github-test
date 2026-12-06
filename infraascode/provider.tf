@@ -22,20 +22,18 @@ provider "azapi" {
   use_oidc = true
 }
 
-# Kubernetes provider dynamically configured from AKS cluster outputs in aks_platform module
 provider "kubernetes" {
-  host                   = try(module.aks_platform.admin_cluster_endpoint, "")
-  client_certificate     = try(base64decode(module.aks_platform.admin_cluster_certificate), null)
-  client_key             = try(base64decode(module.aks_platform.admin_cluster_key), null)
-  cluster_ca_certificate = try(base64decode(module.aks_platform.cluster_ca_certificate), null)
+  host                   = module.aks_platform.admin_cluster_endpoint
+  client_certificate     = base64decode(module.aks_platform.admin_cluster_certificate)
+  client_key             = base64decode(module.aks_platform.admin_cluster_key)
+  cluster_ca_certificate = base64decode(module.aks_platform.cluster_ca_certificate)
 }
 
-# Helm provider for deploying Argo CD onto the AKS cluster
 provider "helm" {
   kubernetes {
-    host                   = try(module.aks_platform.admin_cluster_endpoint, "")
-    client_certificate     = try(base64decode(module.aks_platform.admin_cluster_certificate), null)
-    client_key             = try(base64decode(module.aks_platform.admin_cluster_key), null)
-    cluster_ca_certificate = try(base64decode(module.aks_platform.cluster_ca_certificate), null)
+    host                   = module.aks_platform.admin_cluster_endpoint
+    client_certificate     = base64decode(module.aks_platform.admin_cluster_certificate)
+    client_key             = base64decode(module.aks_platform.admin_cluster_key)
+    cluster_ca_certificate = base64decode(module.aks_platform.cluster_ca_certificate)
   }
 }

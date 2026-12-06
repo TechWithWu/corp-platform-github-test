@@ -20,8 +20,10 @@ module "container_registry" {
   resource_group_name           = azurerm_resource_group.rg_bu_shared.name
   location                      = var.location
   sku                           = var.acr_sku
+  zone_redundancy_enabled       = false
   admin_enabled                 = false # Enforces passwordless token & managed identity authentication
   public_network_access_enabled = true
+  retention_policy_in_days      = var.acr_sku == "Premium" ? 30 : null
   tags                          = var.tags
 }
 
