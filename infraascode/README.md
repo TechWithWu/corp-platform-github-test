@@ -27,7 +27,7 @@ infraascode/
     │   ├── main.tf
     │   ├── variables.tf
     │   └── outputs.tf
-    ├── aks_platform/          # rg_bu_shared, AKS (AVM + Cilium), ACR (AVM), AcrPull RBAC
+    ├── aks_platform/          # rg_bu_shared, AKS (AVM + Cilium), ACR (AVM), AcrPull access
     │   ├── main.tf
     │   ├── variables.tf
     │   └── outputs.tf
@@ -74,16 +74,14 @@ rg_bu_supply:
 | **AKS Cluster** | `Azure/avm-res-containerservice-managedcluster/azurerm` | `~> 0.3.0` | Managed Kubernetes with Cilium eBPF, Azure CNI Overlay, and Free control-plane tier |
 | **Key Vault** | `Azure/avm-res-keyvault-vault/azurerm` | `~> 0.9.0` | Secret store with RBAC auth and public endpoint |
 | **Azure Provider** | `hashicorp/azurerm` | `~> 4.35` | Core Azure resource lifecycle provider |
-| **AzAPI Provider** | `Azure/azapi` | `~> 2.12` | Manages Azure Service Connector (Microsoft.ServiceLinker) |
 | **Kubernetes / Helm** | `hashicorp/kubernetes` & `hashicorp/helm` | `~> 2.35` & `~> 2.17` | Deploys Argo CD Helm chart & Cilium baseline policies |
 
 ---
 
 ## Key Capabilities & Security Controls
 
-### 1. Identity & Service Connections
-- **ACR Image Pulls**: The AKS kubelet managed identity is granted the Azure built-in `AcrPull` role on the registry without static admin credentials.
-- **ACR Service Connector**: Azure Service Connector configures the cluster's system identity to connect to ACR.
+### 1. Identity & Access
+- **ACR Image Pulls**: The AKS kubelet managed identity is granted the Azure built-in `AcrPull` role on the registry without static admin credentials. This role assignment is the supported ACR integration; Azure Service Connector does not support ACR as a target service.
 - **Business-unit workload identity**: Each BU has its own user-assigned identity and OIDC federated credential. Key Vault access is granted with the `Key Vault Secrets User` data-plane role scoped to that BU's vault.
 
 ### 2. Network and Service Access

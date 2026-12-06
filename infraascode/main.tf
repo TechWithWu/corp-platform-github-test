@@ -35,7 +35,7 @@ module "network" {
 ###############################################################################
 # 2. AKS Platform Sub-Module
 # Provisions rg_bu_shared, AVM Container Registry, AVM AKS (Azure CNI + Cilium),
-# AcrPull RBAC assignment, and Passwordless Service Connector to ACR
+# and AcrPull RBAC assignment for passwordless image pulls
 ###############################################################################
 
 module "aks_platform" {

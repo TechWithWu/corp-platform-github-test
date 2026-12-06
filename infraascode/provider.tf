@@ -18,10 +18,6 @@ provider "azurerm" {
   use_oidc = true
 }
 
-provider "azapi" {
-  use_oidc = true
-}
-
 provider "kubernetes" {
   host                   = module.aks_platform.admin_cluster_endpoint
   client_certificate     = base64decode(module.aks_platform.admin_cluster_certificate)

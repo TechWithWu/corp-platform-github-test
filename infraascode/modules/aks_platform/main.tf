@@ -1,7 +1,7 @@
 ###############################################################################
 # AKS Platform Sub-Module
 # Provisions Resource Group rg_bu_shared, AVM ACR, AVM AKS (Cilium),
-# AcrPull RBAC assignment, and Passwordless Service Connector to ACR
+# and AcrPull RBAC assignment for passwordless image pulls
 ###############################################################################
 
 # 1. Azure Container Registry (AVM Module)
@@ -138,24 +138,4 @@ resource "azurerm_role_assignment" "aks_kubelet_acr_pull" {
   scope                = module.container_registry.resource_id
   role_definition_name = "AcrPull"
   principal_id         = try(module.aks.kubelet_identity[0].object_id, module.aks.resource.kubelet_identity[0].object_id, "")
-}
-
-# 4. Azure Service Connector: AKS to ACR in rg_bu_shared (Passwordless Target Connection)
-resource "azapi_resource" "connector_aks_to_acr" {
-  type      = "Microsoft.ServiceLinker/linkers@2022-11-01-preview"
-  name      = "conn_aks_to_acr"
-  parent_id = module.aks.resource_id
-
-  body = {
-    properties = {
-      targetService = {
-        type = "AzureResource"
-        id   = module.container_registry.resource_id
-      }
-      authInfo = {
-        authType = "systemAssignedIdentity"
-      }
-      clientType = "dotnet"
-    }
-  }
 }

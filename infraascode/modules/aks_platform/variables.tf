@@ -1,11 +1,3 @@
-terraform {
-  required_providers {
-    azapi = {
-      source = "Azure/azapi"
-    }
-  }
-}
-
 variable "location" {
   description = "Azure region for the shared platform resources."
   type        = string
