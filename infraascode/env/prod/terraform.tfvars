@@ -3,10 +3,10 @@
 # Copy this file to terraform.tfvars or env/{environment}/terraform.tfvars
 ###############################################################################
 
-environment                   = "dev"
-aks_cluster_name               = "corp-bu-shared-nonprod"
-aks_namespace_supply           = "corp-bu-supply-dev"
-aks_namespace_eshop             = "corp-bu-eshop-dev"
+environment                   = "prod"
+aks_cluster_name               = "corp-bu-shared-prod"
+aks_namespace_supply           = "corp-bu-supply-prod"
+aks_namespace_eshop             = "corp-bu-eshop-prod"
 location                      = "centralus"
 organization                  = "corp"
 resource_group_bu_shared_name = "rg_bu_shared"
