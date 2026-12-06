@@ -23,7 +23,7 @@ azure_monitor_workspace_id = null
 existing_log_analytics_workspace_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-corp-monitoring/providers/Microsoft.OperationalInsights/workspaces/corp-platform-log-analytics"
 
 # AKS Configuration
-aks_kubernetes_version    = "1.30"
+aks_kubernetes_version    = "1.36"
 aks_system_node_count     = 2
 aks_system_node_min_count = 2
 aks_system_node_max_count = 5

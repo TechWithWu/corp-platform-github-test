@@ -25,7 +25,7 @@ existing_log_analytics_workspace_id = ""
 azure_monitor_workspace_id = null
 
 # AKS Configuration
-aks_kubernetes_version    = "1.30"
+aks_kubernetes_version    = "1.36"
 aks_system_node_count     = 2
 aks_system_node_min_count = 2
 aks_system_node_max_count = 5

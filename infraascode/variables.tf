@@ -122,7 +122,7 @@ variable "azure_monitor_workspace_id" {
 variable "aks_kubernetes_version" {
   description = "Kubernetes version to deploy for the managed AKS cluster."
   type        = string
-  default     = "1.30"
+  default     = "1.36"
 }
 
 variable "aks_system_node_count" {

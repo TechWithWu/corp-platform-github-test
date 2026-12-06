@@ -45,7 +45,7 @@ variable "aks_dns_prefix" {
 variable "aks_kubernetes_version" {
   description = "Kubernetes version for AKS."
   type        = string
-  default     = "1.30"
+  default     = "1.36"
 }
 
 variable "aks_subnet_id" {
