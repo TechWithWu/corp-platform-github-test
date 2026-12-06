@@ -26,7 +26,7 @@ output "oidc_issuer_url" {
 
 output "aks_kubelet_identity_object_id" {
   description = "Object ID of the AKS kubelet managed identity."
-  value       = try(module.aks.kubelet_identity[0].object_id, module.aks.resource.kubelet_identity[0].object_id, "")
+  value       = module.aks.kubelet_identity_id
 }
 
 output "admin_cluster_endpoint" {

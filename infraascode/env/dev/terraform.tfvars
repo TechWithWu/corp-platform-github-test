@@ -39,6 +39,6 @@ eshop_key_vault_secret_names  = []
 supply_key_vault_secret_names = []
 
 # Argo CD Configuration
-argocd_helm_chart_version  = "7.8.2"
+argocd_helm_chart_version  = "10.20.4"
 argocd_namespace           = "argocd"
 argocd_server_service_type = "ClusterIP"

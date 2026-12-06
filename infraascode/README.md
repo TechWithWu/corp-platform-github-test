@@ -137,12 +137,17 @@ rg_bu_supply:
 1. Azure CLI authenticated (`az login`) or GitHub OIDC credentials configured.
 2. An existing Azure Storage Account for Terraform remote state (configured in `env/{environment}/backend.hcl`).
 3. An existing Log Analytics Workspace ID.
+4. Helm CLI installed.
 
 ### Step 1: Initialize Terraform
-Navigate to the `infraascode` directory and initialize the backend and required provider plugins:
+Navigate to the `infraascode` directory, populate Helm's chart repository cache, and initialize Terraform:
 
 ```bash
 cd infraascode
+
+# Terraform's Helm provider uses the local repository cache when resolving chart dependencies.
+helm repo add argocd https://argoproj.github.io/argo-helm
+helm repo update
 
 # For Dev environment:
 terraform init -backend-config="env/dev/backend.hcl"

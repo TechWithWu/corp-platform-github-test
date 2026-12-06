@@ -137,5 +137,5 @@ resource "azurerm_monitor_data_collection_rule_association" "aks_prometheus" {
 resource "azurerm_role_assignment" "aks_kubelet_acr_pull" {
   scope                = module.container_registry.resource_id
   role_definition_name = "AcrPull"
-  principal_id         = try(module.aks.kubelet_identity[0].object_id, module.aks.resource.kubelet_identity[0].object_id, "")
+  principal_id         = module.aks.kubelet_identity_id
 }

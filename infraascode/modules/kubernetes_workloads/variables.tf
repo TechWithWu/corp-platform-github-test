@@ -16,7 +16,7 @@ variable "aks_namespace_eshop" {
 variable "argocd_helm_chart_version" {
   description = "Version of the official Argo CD Helm chart."
   type        = string
-  default     = "7.8.2"
+  default     = "10.20.4"
 }
 
 variable "argocd_namespace" {

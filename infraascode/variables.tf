@@ -211,7 +211,7 @@ variable "supply_key_vault_secret_names" {
 variable "argocd_helm_chart_version" {
   description = "Version of the official Argo CD Helm chart to install."
   type        = string
-  default     = "7.8.2"
+  default     = "10.20.4"
 }
 
 variable "argocd_namespace" {

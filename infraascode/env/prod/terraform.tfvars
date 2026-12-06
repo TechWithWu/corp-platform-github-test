@@ -43,6 +43,6 @@ sql_entra_admin_login     = "GuokasWu"
 sql_entra_admin_object_id = "cd016e03-5f34-404d-bb50-c139970285c3"
 
 # Argo CD Configuration
-argocd_helm_chart_version  = "7.8.2"
+argocd_helm_chart_version  = "10.20.4"
 argocd_namespace           = "argocd"
 argocd_server_service_type = "ClusterIP"
