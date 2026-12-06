@@ -7,6 +7,13 @@ resource "random_id" "unique" {
   byte_length = 4
 }
 
+
+resource "azurerm_resource_group" "rg_bu_shared" {
+  name     = var.resource_group_bu_shared_name
+  location = var.location
+  tags     = local.tags
+}
+
 ###############################################################################
 # 1. Network Sub-Module
 # Provisions the AKS VNet and node subnet using AVM
@@ -21,6 +28,8 @@ module "network" {
   address_space             = var.vnet_address_space
   subnet_bu_shared_prefixes = var.subnet_bu_shared_prefixes
   tags                      = local.tags
+
+  depends_on = [azurerm_resource_group.rg_bu_shared]
 }
 
 ###############################################################################
@@ -34,6 +43,7 @@ module "aks_platform" {
 
   location                            = var.location
   resource_group_name                 = var.resource_group_bu_shared_name
+  resource_group_id                   = azurerm_resource_group.rg_bu_shared.id
   acr_name                            = local.acr_name
   acr_sku                             = var.acr_sku
   aks_cluster_name                    = var.aks_cluster_name
@@ -48,7 +58,7 @@ module "aks_platform" {
   existing_log_analytics_workspace_id = var.existing_log_analytics_workspace_id
   tags                                = local.tags
 
-  depends_on = [module.network]
+  depends_on = [module.network, azurerm_resource_group.rg_bu_shared]
 }
 
 ###############################################################################

@@ -19,7 +19,7 @@ subnet_bu_shared_prefixes = ["10.100.0.0/22"]
 
 # Observability: Consumes existing Log Analytics Workspace (no new workspace created)
 # Provide the complete Azure Resource ID of your pre-existing Log Analytics Workspace
-existing_log_analytics_workspace_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-corp-monitoring/providers/Microsoft.OperationalInsights/workspaces/corp-platform-log-analytics"
+existing_log_analytics_workspace_id = ""
 
 # Optional: Pre-existing Azure Monitor Workspace ID for AKS managed Prometheus
 azure_monitor_workspace_id = null

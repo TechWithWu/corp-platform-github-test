@@ -4,20 +4,13 @@
 # AcrPull RBAC assignment, and Passwordless Service Connector to ACR
 ###############################################################################
 
-# 1. Resource Group for AKS Platform
-resource "azurerm_resource_group" "rg_bu_shared" {
-  name     = var.resource_group_name
-  location = var.location
-  tags     = var.tags
-}
-
-# 2. Azure Container Registry (AVM Module)
+# 1. Azure Container Registry (AVM Module)
 module "container_registry" {
   source  = "Azure/avm-res-containerregistry-registry/azurerm"
   version = "~> 0.4.0"
 
   name                          = var.acr_name
-  resource_group_name           = azurerm_resource_group.rg_bu_shared.name
+  resource_group_name           = var.resource_group_name
   location                      = var.location
   sku                           = var.acr_sku
   zone_redundancy_enabled       = false
@@ -27,13 +20,13 @@ module "container_registry" {
   tags                          = var.tags
 }
 
-# 3. AKS Cluster (AVM Module) with Azure CNI Overlay and Cilium
+# 2. AKS Cluster (AVM Module) with Azure CNI Overlay and Cilium
 module "aks" {
   source  = "Azure/avm-res-containerservice-managedcluster/azurerm"
   version = "~> 0.3.0"
 
   name                = var.aks_cluster_name
-  resource_group_name = azurerm_resource_group.rg_bu_shared.name
+  resource_group_name = var.resource_group_name
   location            = var.location
   kubernetes_version  = var.aks_kubernetes_version
   dns_prefix          = var.aks_dns_prefix
@@ -91,7 +84,7 @@ resource "azurerm_monitor_data_collection_endpoint" "aks_prometheus" {
   count = var.azure_monitor_workspace_id != null ? 1 : 0
 
   name                = substr("MSProm-${var.location}-${var.aks_cluster_name}", 0, 44)
-  resource_group_name = azurerm_resource_group.rg_bu_shared.name
+  resource_group_name = var.resource_group_name
   location            = var.location
   kind                = "Linux"
 
@@ -102,7 +95,7 @@ resource "azurerm_monitor_data_collection_rule" "aks_prometheus" {
   count = var.azure_monitor_workspace_id != null ? 1 : 0
 
   name                        = substr("MSProm-${var.location}-${var.aks_cluster_name}", 0, 64)
-  resource_group_name         = azurerm_resource_group.rg_bu_shared.name
+  resource_group_name         = var.resource_group_name
   location                    = var.location
   data_collection_endpoint_id = azurerm_monitor_data_collection_endpoint.aks_prometheus[0].id
   kind                        = "Linux"
@@ -137,14 +130,14 @@ resource "azurerm_monitor_data_collection_rule_association" "aks_prometheus" {
   data_collection_rule_id = azurerm_monitor_data_collection_rule.aks_prometheus[0].id
 }
 
-# 4. Role Assignment: Grant AKS Kubelet AcrPull permissions on ACR (Passwordless Image Pulls)
+# 3. Role Assignment: Grant AKS Kubelet AcrPull permissions on ACR (Passwordless Image Pulls)
 resource "azurerm_role_assignment" "aks_kubelet_acr_pull" {
   scope                = module.container_registry.resource_id
   role_definition_name = "AcrPull"
   principal_id         = try(module.aks.kubelet_identity[0].object_id, module.aks.resource.kubelet_identity[0].object_id, "")
 }
 
-# 5. Azure Service Connector: AKS to ACR in rg_bu_shared (Passwordless Target Connection)
+# 4. Azure Service Connector: AKS to ACR in rg_bu_shared (Passwordless Target Connection)
 resource "azapi_resource" "connector_aks_to_acr" {
   type      = "Microsoft.ServiceLinker/linkers@2022-11-01-preview"
   name      = "conn_aks_to_acr"

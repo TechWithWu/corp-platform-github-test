@@ -16,6 +16,11 @@ variable "resource_group_name" {
   type        = string
 }
 
+variable "resource_group_id" {
+  description = "Resource ID of the resource group hosting shared resources."
+  type        = string
+}
+
 variable "acr_name" {
   description = "Globally unique name for the Azure Container Registry."
   type        = string

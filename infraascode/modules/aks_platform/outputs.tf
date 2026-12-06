@@ -1,12 +1,12 @@
 # AKS platform outputs
 output "resource_group_name" {
   description = "Name of rg_bu_shared."
-  value       = azurerm_resource_group.rg_bu_shared.name
+  value       = var.resource_group_name
 }
 
 output "resource_group_id" {
   description = "Resource ID of rg_bu_shared."
-  value       = azurerm_resource_group.rg_bu_shared.id
+  value       = var.resource_group_id
 }
 
 output "aks_cluster_name" {
