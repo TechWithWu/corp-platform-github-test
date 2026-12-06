@@ -73,7 +73,7 @@ resource "helm_release" "argocd" {
 
 # 3. Cilium Network Policies
 # AKS-managed Cilium is installed by the cluster's Azure CNI data plane configuration.
-resource "kubernetes_manifest" "eshop_allow_same_namespace_ingress" {
+resource "kubernetes_manifest" "bu_eshop_allow_same_namespace_ingress" {
   manifest = {
     apiVersion = "cilium.io/v2"
     kind       = "CiliumNetworkPolicy"
@@ -94,7 +94,7 @@ resource "kubernetes_manifest" "eshop_allow_same_namespace_ingress" {
   }
 }
 
-resource "kubernetes_manifest" "eshop_allow_dns_egress" {
+resource "kubernetes_manifest" "bu_eshop_allow_dns_egress" {
   manifest = {
     apiVersion = "cilium.io/v2"
     kind       = "CiliumNetworkPolicy"
@@ -121,7 +121,7 @@ resource "kubernetes_manifest" "eshop_allow_dns_egress" {
   }
 }
 
-resource "kubernetes_manifest" "eshop_allow_observability" {
+resource "kubernetes_manifest" "bu_eshop_allow_observability" {
   manifest = {
     apiVersion = "cilium.io/v2"
     kind       = "CiliumNetworkPolicy"
@@ -189,6 +189,33 @@ resource "kubernetes_manifest" "bu_supply_allow_dns_egress" {
           ports = [
             { port = "53", protocol = "UDP" },
             { port = "53", protocol = "TCP" },
+          ]
+        }]
+      }]
+    }
+  }
+}
+
+resource "kubernetes_manifest" "bu_supply_allow_observability" {
+  manifest = {
+    apiVersion = "cilium.io/v2"
+    kind       = "CiliumNetworkPolicy"
+    metadata = {
+      name      = "allow-observability-metrics"
+      namespace = kubernetes_namespace.bu_supply.metadata[0].name
+    }
+    spec = {
+      endpointSelector = {}
+      ingress = [{
+        fromEndpoints = [{
+          matchLabels = {
+            "k8s:io.kubernetes.pod.namespace" = "kube-system"
+          }
+        }]
+        toPorts = [{
+          ports = [
+            { port = "9090", protocol = "TCP" },
+            { port = "8080", protocol = "TCP" },
           ]
         }]
       }]
