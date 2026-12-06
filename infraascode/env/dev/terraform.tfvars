@@ -27,7 +27,7 @@ aks_kubernetes_version    = "1.36"
 aks_system_node_count     = 2
 aks_system_node_min_count = 2
 aks_system_node_max_count = 5
-aks_system_vm_size        = "Standard_B2s"
+aks_system_vm_size        = "Standard_B2ls_v2"
 
 # Container Registry
 acr_sku = "Basic"

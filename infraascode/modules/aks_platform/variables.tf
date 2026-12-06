@@ -74,7 +74,7 @@ variable "aks_system_node_max_count" {
 variable "aks_system_vm_size" {
   description = "Virtual machine SKU for the AKS system node pool."
   type        = string
-  default     = "Standard_B2s"
+  default     = "Standard_B2ls_v2"
 }
 
 variable "azure_monitor_workspace_id" {

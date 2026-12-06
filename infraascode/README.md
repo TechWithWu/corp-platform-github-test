@@ -129,7 +129,7 @@ rg_bu_supply:
 
 ### 8. Cost-optimized SKUs
 - ACR uses **Basic**, the eShop Azure SQL Database uses **Basic** (2 GB limit), and Key Vault uses **Standard**.
-- AKS uses the **Free** control-plane tier with **Standard_B2s** system nodes.
+- AKS uses the **Free** control-plane tier with **Standard_B2ls_v2** system nodes.
 
 ---
 

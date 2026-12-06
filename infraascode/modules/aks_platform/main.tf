@@ -35,6 +35,9 @@ module "aks" {
     system_assigned = true
   }
 
+  # Local certificate credentials are used by the Kubernetes and Helm providers.
+  local_account_disabled = false
+
   oidc_issuer_enabled       = true
   workload_identity_enabled = true
   key_vault_secrets_provider = {

@@ -42,12 +42,11 @@ resource "azurerm_user_assigned_identity" "workload" {
 }
 
 resource "azurerm_federated_identity_credential" "workload" {
-  name                = "fic-${var.kubernetes_namespace}"
-  resource_group_name = azurerm_resource_group.rg_bu_supply.name
-  parent_id           = azurerm_user_assigned_identity.workload.id
-  audience            = ["api://AzureADTokenExchange"]
-  issuer              = var.aks_oidc_issuer_url
-  subject             = "system:serviceaccount:${var.kubernetes_namespace}:workload-identity"
+  name      = "fic-${var.kubernetes_namespace}"
+  parent_id = azurerm_user_assigned_identity.workload.id
+  audience  = ["api://AzureADTokenExchange"]
+  issuer    = var.aks_oidc_issuer_url
+  subject   = "system:serviceaccount:${var.kubernetes_namespace}:workload-identity"
 }
 
 resource "azurerm_role_assignment" "workload_kv_secrets_user" {
