@@ -42,11 +42,6 @@ output "workload_identity_eshop_client_id" {
   value       = module.corp_bu_eshop.workload_identity_client_id
 }
 
-output "workload_identity_eshop_service_account" {
-  description = "Kubernetes service account for eShop workload identity."
-  value       = module.corp_bu_eshop.workload_identity_service_account_name
-}
-
 output "workload_identity_eshop_principal_id" {
   description = "Principal ID of the eShop workload identity, used when creating its SQL database user."
   value       = module.corp_bu_eshop.workload_identity_principal_id
@@ -60,11 +55,6 @@ output "workload_identity_eshop_name" {
 output "workload_identity_supply_client_id" {
   description = "Client ID of the supply workload identity."
   value       = module.corp_bu_supply.workload_identity_client_id
-}
-
-output "workload_identity_supply_service_account" {
-  description = "Kubernetes service account for supply workload identity."
-  value       = module.corp_bu_supply.workload_identity_service_account_name
 }
 
 output "workload_identity_supply_principal_id" {

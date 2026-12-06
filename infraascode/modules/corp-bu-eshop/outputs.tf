@@ -53,8 +53,3 @@ output "workload_identity_name" {
   description = "Name of the eShop user-assigned workload identity."
   value       = azurerm_user_assigned_identity.workload.name
 }
-
-output "workload_identity_service_account_name" {
-  description = "Kubernetes service account federated with the eShop workload identity."
-  value       = kubernetes_service_account_v1.workload.metadata[0].name
-}
