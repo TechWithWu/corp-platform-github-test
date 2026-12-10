@@ -39,6 +39,11 @@ output "sql_database_name" {
   value       = azurerm_mssql_database.sql_db.name
 }
 
+output "sql_connection_string_secret_name" {
+  description = "Key Vault secret name containing the Entra-authenticated SQL connection string."
+  value       = azurerm_key_vault_secret.sql_connection_string.name
+}
+
 output "workload_identity_client_id" {
   description = "Client ID of the eShop user-assigned workload identity."
   value       = azurerm_user_assigned_identity.workload.client_id

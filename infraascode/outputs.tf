@@ -167,6 +167,11 @@ output "sql_database_name" {
   value       = module.corp_bu_eshop.sql_database_name
 }
 
+output "sql_connection_string_secret_name" {
+  description = "Key Vault secret name containing the Entra-authenticated SQL connection string."
+  value       = module.corp_bu_eshop.sql_connection_string_secret_name
+}
+
 output "key_vault_supply_name" {
   description = "Name of the supply Key Vault."
   value       = module.corp_bu_supply.key_vault_name

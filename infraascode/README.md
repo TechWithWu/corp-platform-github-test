@@ -110,7 +110,8 @@ Argo CD:
 ### 5. Key Vault CSI and Workload Identity
 - AKS enables the OIDC issuer, workload identity, and the Key Vault Secrets Store CSI add-on with secret rotation.
 - Each business unit module creates a user-assigned managed identity, federated credential bound to its namespace's `workload-identity` service account, and a `Key Vault Secrets User` role assignment scoped only to that unit's vault.
-- Set `eshop_key_vault_secret_names` and/or `supply_key_vault_secret_names` to existing secret names in the corresponding vault. A `SecretProviderClass` is created when a list is non-empty; the application pod must use service account `workload-identity`, include label `azure.workload.identity/use: "true"`, and mount the CSI volume using `secretProviderClass: azure-keyvault-secrets`.
+- The eShop Key Vault stores `sql-connection-string-{environment}` with `Authentication=Active Directory Default`; it contains no SQL username or password. The eShop workload identity has read access to retrieve it. The Terraform execution identity must have Key Vault Secrets Officer access to create this secret.
+- Terraform exposes the secret's name as `sql_connection_string_secret_name`; it does not expose the connection string value.
 - eShop applications authenticate to Azure SQL using the federated identity to request a token for `https://database.windows.net/`. Create a contained database user, then grant only the needed database roles. Run against the eShop database as its Entra administrator:
 
   ```sql
@@ -130,6 +131,7 @@ Argo CD:
 ### 7. Argo CD Projects and Applications
 - Terraform creates a separate AppProject and Application for each business unit.
 - Each project is limited to that unit's configured Git repository and environment namespace. Application paths are derived as `env/{environment}`, so dev and prod share a repository but deploy from different folders.
+- Terraform creates a labeled repository Secret per business unit in the environment-specific Argo CD namespace. The GitHub App ID, installation ID, and PEM private key are supplied as Terraform variables; the private-key variable is sensitive.
 - Set each unit's actual repository URL in `business_units` in both environment tfvars. Applications are created without automated sync; enable sync in Argo CD only after reviewing the repository contents.
 
 ### 8. Argo CD Installation
@@ -150,6 +152,8 @@ Argo CD:
 4. Helm CLI installed.
 5. A Microsoft Entra DBA group, configured with `DBA_GROUP_NAME` and `DBA_GROUP_ID` in each environment's tfvars.
 6. A Git repository for each business unit, configured under `business_units`; the repository must contain an `env/dev` and/or `env/prod` folder.
+7. Configure the repository or `prod` GitHub Actions environment secrets `ARGOCD_GITHUB_APP_ID`, `ARGOCD_GITHUB_APP_INSTALLATION_ID`, and `ARGOCD_GITHUB_APP_PRIVATE_KEY`. The app installation must have read access to both private repositories.
+8. Restrict access to Terraform's remote state: the GitHub App private key is stored in Terraform state as well as the Kubernetes repository Secrets. The workflow avoids uploading a plan artifact containing the key and creates the real plan only in the approved apply job.
 
 ### Step 1: Initialize Terraform
 Navigate to the `infraascode` directory, populate Helm's chart repository cache, and initialize Terraform:

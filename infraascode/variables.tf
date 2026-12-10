@@ -89,9 +89,8 @@ variable "aks_cluster_name" {
 variable "business_units" {
   description = "Environment-specific configuration keyed by business unit."
   type = map(object({
-    namespace              = string
-    key_vault_secret_names = list(string)
-    argocd_repository_url  = string
+    namespace             = string
+    argocd_repository_url = string
   }))
 
   validation {
@@ -240,4 +239,35 @@ variable "argocd_server_service_type" {
   description = "Kubernetes service type for the Argo CD server (e.g. ClusterIP or LoadBalancer)."
   type        = string
   default     = "ClusterIP"
+}
+
+variable "argocd_github_app_id" {
+  description = "GitHub App ID used by Argo CD to authenticate to business-unit repositories."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[0-9]+$", var.argocd_github_app_id))
+    error_message = "argocd_github_app_id must be a numeric GitHub App ID."
+  }
+}
+
+variable "argocd_github_app_installation_id" {
+  description = "GitHub App installation ID used by Argo CD to authenticate to business-unit repositories."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[0-9]+$", var.argocd_github_app_installation_id))
+    error_message = "argocd_github_app_installation_id must be a numeric installation ID."
+  }
+}
+
+variable "argocd_github_app_private_key" {
+  description = "PEM private key for the GitHub App used by Argo CD."
+  type        = string
+  sensitive   = true
+
+  validation {
+    condition     = nonsensitive(length(trimspace(var.argocd_github_app_private_key)) > 0)
+    error_message = "argocd_github_app_private_key must not be empty."
+  }
 }

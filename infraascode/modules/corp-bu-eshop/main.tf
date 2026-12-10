@@ -61,7 +61,7 @@ resource "azurerm_mssql_server" "sql_server" {
   tags = var.tags
 }
 
-# Allow Azure-hosted workloads to reach the public SQL endpoint.
+# Allow all public IPv4 clients to reach the SQL endpoint.
 resource "azurerm_mssql_firewall_rule" "allow_public_access" {
   name             = "AllowPublicAccess"
   server_id        = azurerm_mssql_server.sql_server.id
@@ -77,6 +77,20 @@ resource "azurerm_mssql_database" "sql_db" {
   max_size_gb = var.sql_database_sku == "Basic" ? 2 : 50
 
   tags = var.tags
+}
+
+resource "azurerm_key_vault_secret" "sql_connection_string" {
+  name         = "sql-connection-string-${var.environment}"
+  key_vault_id = module.key_vault.resource_id
+  content_type = "application/connection-string"
+  value = join(";", [
+    "Server=tcp:${azurerm_mssql_server.sql_server.fully_qualified_domain_name},1433",
+    "Initial Catalog=${azurerm_mssql_database.sql_db.name}",
+    "Encrypt=True",
+    "TrustServerCertificate=False",
+    "Connection Timeout=30",
+    "Authentication=Active Directory Default",
+  ])
 }
 
 # 4. Dedicated workload identity for eShop workloads

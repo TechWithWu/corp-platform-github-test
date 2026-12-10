@@ -96,6 +96,7 @@ resource "helm_release" "argocd" {
           "--insecure"
         ]
       }
+
       controller = {
         metrics = {
           enabled = true
@@ -115,4 +116,27 @@ resource "helm_release" "argocd" {
       extraObjects = local.argocd_app_objects
     })
   ]
+}
+
+resource "kubernetes_secret_v1" "argocd_repository" {
+  for_each = var.business_units
+
+  metadata {
+    name      = "repo-${each.key}-${var.environment}"
+    namespace = var.argocd_namespace
+    labels = {
+      "argocd.argoproj.io/secret-type" = "repository"
+    }
+  }
+
+  type = "Opaque"
+  data = {
+    type                    = "git"
+    url                     = each.value.argocd_repository_url
+    githubAppID             = var.argocd_github_app_id
+    githubAppInstallationID = var.argocd_github_app_installation_id
+    githubAppPrivateKey     = var.argocd_github_app_private_key
+  }
+
+  depends_on = [helm_release.argocd]
 }

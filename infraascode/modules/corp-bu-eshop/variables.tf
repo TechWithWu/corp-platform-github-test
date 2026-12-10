@@ -65,12 +65,6 @@ variable "kubernetes_namespace" {
   type        = string
 }
 
-variable "key_vault_secret_names" {
-  description = "Existing Key Vault secret names to expose through the CSI provider."
-  type        = list(string)
-  default     = []
-}
-
 variable "existing_log_analytics_workspace_id" {
   description = "Resource ID of the existing Azure Log Analytics Workspace for diagnostics."
   type        = string

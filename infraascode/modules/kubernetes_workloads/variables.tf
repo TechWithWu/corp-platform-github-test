@@ -4,11 +4,10 @@ variable "environment" {
 }
 
 variable "business_units" {
-  description = "Business-unit namespace, secrets, and Argo CD repository configuration."
+  description = "Business-unit namespace and Argo CD repository configuration."
   type = map(object({
-    namespace              = string
-    key_vault_secret_names = list(string)
-    argocd_repository_url  = string
+    namespace             = string
+    argocd_repository_url = string
   }))
 }
 
@@ -27,4 +26,20 @@ variable "argocd_server_service_type" {
   description = "Service type for Argo CD server (ClusterIP or LoadBalancer)."
   type        = string
   default     = "ClusterIP"
+}
+
+variable "argocd_github_app_id" {
+  description = "GitHub App ID used for repository authentication."
+  type        = string
+}
+
+variable "argocd_github_app_installation_id" {
+  description = "GitHub App installation ID used for repository authentication."
+  type        = string
+}
+
+variable "argocd_github_app_private_key" {
+  description = "PEM private key for the GitHub App."
+  type        = string
+  sensitive   = true
 }

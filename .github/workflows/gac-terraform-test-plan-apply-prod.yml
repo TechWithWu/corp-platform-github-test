@@ -22,7 +22,7 @@ permissions:
   id-token: write
 
 env:
-  TF_ENV: prod 
+  TF_ENV: prod
 
 jobs:
   terraform-test-and-plan:
@@ -60,8 +60,6 @@ jobs:
           ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
           ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
           ARM_USE_OIDC: true
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_OWNER: ${{ github.repository_owner }}
           TF_IN_AUTOMATION: 'true'
         run: terraform init -backend-config="env/${{ env.TF_ENV }}/backend.hcl"
 
@@ -71,15 +69,16 @@ jobs:
       - name: 'Terraform Plan'
         id: plan
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_OWNER: ${{ github.repository_owner }}
           ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
           ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
           ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
           ARM_USE_OIDC: true
           TF_IN_AUTOMATION: 'true'
+          TF_VAR_argocd_github_app_id: '0'
+          TF_VAR_argocd_github_app_installation_id: '0'
+          TF_VAR_argocd_github_app_private_key: 'PLAN-ONLY-NOT-A-VALID-PRIVATE-KEY'
         run: |
-          terraform plan -var-file="env/${{ env.TF_ENV }}/terraform.tfvars" -no-color -out=tfplan > plan.out
+          terraform plan -var-file="env/${{ env.TF_ENV }}/terraform.tfvars" -no-color > plan.out
           cat plan.out
 
       - name: 'Format Plan Summary'
@@ -157,23 +156,24 @@ jobs:
           ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
           ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
           ARM_USE_OIDC: true
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_OWNER: ${{ github.repository_owner }}
           TF_IN_AUTOMATION: 'true'
         run: terraform init -backend-config="env/${{ env.TF_ENV }}/backend.hcl"
 
-      - name: 'Terraform Apply Approved Plan'
+      - name: 'Terraform Plan and Apply Approved Changes'
         id: apply
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_OWNER: ${{ github.repository_owner }}
           ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
           ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
           ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
           ARM_USE_OIDC: true
           TF_IN_AUTOMATION: 'true'
+          TF_VAR_argocd_github_app_id: ${{ secrets.ARGOCD_GITHUB_APP_ID }}
+          TF_VAR_argocd_github_app_installation_id: ${{ secrets.ARGOCD_GITHUB_APP_INSTALLATION_ID }}
+          TF_VAR_argocd_github_app_private_key: ${{ secrets.ARGOCD_GITHUB_APP_PRIVATE_KEY }}
         run: |
-          echo "Approver review completed. Applying pre-computed plan..."
+          echo "Approver review completed. Creating and applying a fresh plan..."
+          terraform plan -var-file="env/${{ env.TF_ENV }}/terraform.tfvars" -no-color -out=tfplan > apply-plan.out
+          cat apply-plan.out
           terraform apply -auto-approve tfplan
 
       - name: 'Publish Apply Report to Summary'

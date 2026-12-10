@@ -13,14 +13,12 @@ resource_group_bu_supply_name = "rg-bu-supply-prod"
 
 business_units = {
   eshop = {
-    namespace              = "corp-bu-eshop-prod"
-    key_vault_secret_names = []
-    argocd_repository_url  = "https://github.com/TechWithWu/appproject-eshop.git"
+    namespace             = "corp-bu-eshop-prod"
+    argocd_repository_url = "https://github.com/TechWithWu/appproject-eshop.git"
   }
   supply = {
-    namespace              = "corp-bu-supply-prod"
-    key_vault_secret_names = []
-    argocd_repository_url  = "https://github.com/TechWithWu/appproject-supply.git"
+    namespace             = "corp-bu-supply-prod"
+    argocd_repository_url = "https://github.com/TechWithWu/appproject-supply.git"
   }
 }
 

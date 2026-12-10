@@ -81,7 +81,6 @@ module "corp_bu_eshop" {
   environment                         = var.environment
   aks_oidc_issuer_url                 = module.aks_platform.oidc_issuer_url
   kubernetes_namespace                = var.business_units["eshop"].namespace
-  key_vault_secret_names              = var.business_units["eshop"].key_vault_secret_names
   existing_log_analytics_workspace_id = var.existing_log_analytics_workspace_id
   tags                                = local.tags
 
@@ -102,7 +101,6 @@ module "corp_bu_supply" {
   environment                         = var.environment
   aks_oidc_issuer_url                 = module.aks_platform.oidc_issuer_url
   kubernetes_namespace                = var.business_units["supply"].namespace
-  key_vault_secret_names              = var.business_units["supply"].key_vault_secret_names
   existing_log_analytics_workspace_id = var.existing_log_analytics_workspace_id
   tags                                = local.tags
 
@@ -117,11 +115,14 @@ module "corp_bu_supply" {
 module "kubernetes_workloads" {
   source = "./modules/kubernetes_workloads"
 
-  environment                = var.environment
-  business_units             = var.business_units
-  argocd_helm_chart_version  = var.argocd_helm_chart_version
-  argocd_namespace           = var.argocd_namespace
-  argocd_server_service_type = var.argocd_server_service_type
+  environment                       = var.environment
+  business_units                    = var.business_units
+  argocd_helm_chart_version         = var.argocd_helm_chart_version
+  argocd_namespace                  = var.argocd_namespace
+  argocd_server_service_type        = var.argocd_server_service_type
+  argocd_github_app_id              = var.argocd_github_app_id
+  argocd_github_app_installation_id = var.argocd_github_app_installation_id
+  argocd_github_app_private_key     = var.argocd_github_app_private_key
 
   depends_on = [module.aks_platform]
 }
