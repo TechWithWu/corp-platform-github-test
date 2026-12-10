@@ -25,6 +25,7 @@ module "network" {
   location                  = var.location
   resource_group_name       = var.resource_group_bu_shared_name
   vnet_name                 = local.vnet_name
+  subnet_name               = local.subnet_shared_name
   address_space             = var.vnet_address_space
   subnet_bu_shared_prefixes = var.subnet_bu_shared_prefixes
   tags                      = local.tags
@@ -74,14 +75,13 @@ module "corp_bu_eshop" {
   key_vault_name                      = local.key_vault_name
   sql_server_name                     = local.sql_server_name
   sql_database_name                   = local.sql_database_name
-  sql_admin_username                  = var.sql_admin_username
   sql_database_sku                    = var.sql_database_sku
-  sql_entra_admin_login               = var.sql_entra_admin_login
-  sql_entra_admin_object_id           = var.sql_entra_admin_object_id
+  DBA_GROUP_NAME                      = var.DBA_GROUP_NAME
+  DBA_GROUP_ID                        = var.DBA_GROUP_ID
+  environment                         = var.environment
   aks_oidc_issuer_url                 = module.aks_platform.oidc_issuer_url
-  kubernetes_namespace                = var.aks_namespace_eshop
-  workload_identity_name              = local.eshop_workload_identity
-  key_vault_secret_names              = var.eshop_key_vault_secret_names
+  kubernetes_namespace                = var.business_units["eshop"].namespace
+  key_vault_secret_names              = var.business_units["eshop"].key_vault_secret_names
   existing_log_analytics_workspace_id = var.existing_log_analytics_workspace_id
   tags                                = local.tags
 
@@ -99,10 +99,10 @@ module "corp_bu_supply" {
   location                            = var.location
   resource_group_name                 = var.resource_group_bu_supply_name
   key_vault_name                      = local.supply_key_vault_name
+  environment                         = var.environment
   aks_oidc_issuer_url                 = module.aks_platform.oidc_issuer_url
-  kubernetes_namespace                = var.aks_namespace_supply
-  workload_identity_name              = local.supply_workload_identity
-  key_vault_secret_names              = var.supply_key_vault_secret_names
+  kubernetes_namespace                = var.business_units["supply"].namespace
+  key_vault_secret_names              = var.business_units["supply"].key_vault_secret_names
   existing_log_analytics_workspace_id = var.existing_log_analytics_workspace_id
   tags                                = local.tags
 
@@ -118,8 +118,7 @@ module "kubernetes_workloads" {
   source = "./modules/kubernetes_workloads"
 
   environment                = var.environment
-  aks_namespace_supply       = var.aks_namespace_supply
-  aks_namespace_eshop        = var.aks_namespace_eshop
+  business_units             = var.business_units
   argocd_helm_chart_version  = var.argocd_helm_chart_version
   argocd_namespace           = var.argocd_namespace
   argocd_server_service_type = var.argocd_server_service_type

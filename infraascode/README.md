@@ -61,6 +61,10 @@ rg_bu_eshop:
 
 rg_bu_supply:
   Key Vault and a supply-scoped workload identity in a separate resource group
+
+Argo CD:
+  One AppProject and Application per business unit
+  Each Application watches that unit's repository under env/{environment}
 ```
 
 ---
@@ -86,7 +90,7 @@ rg_bu_supply:
 
 ### 2. Network and Service Access
 - The VNet and `subnet_bu_shared` are retained for AKS nodes; eShop resources use their public Azure service endpoints.
-- Key Vault and eShop SQL use public endpoints without VNet access restrictions; the SQL firewall allows Azure-hosted services to connect.
+- Key Vault and eShop SQL use public endpoints without VNet access restrictions. The eShop SQL firewall permits all public IPv4 addresses; restrict this rule to trusted client ranges before production use.
 - Cilium policies on AKS provide the workload-level namespace and port controls described below.
 
 ### 3. Observability (Existing Resources Only)
@@ -119,13 +123,19 @@ rg_bu_supply:
 - Terraform outputs `workload_identity_*_name`, `workload_identity_*_client_id`, `workload_identity_*_principal_id`, and service account names. eShop SQL server endpoints are also available for application and database setup. The SQL role statements are examples; adjust them to the application's least-privilege needs.
 
 ### 6. Environment-specific names
-- Set `aks_cluster_name`, `aks_namespace_supply`, and `aks_namespace_eshop` in `env/{environment}/terraform.tfvars`; the cluster and namespace names are not hardcoded in the workload module.
-- The dev config uses `corp-bu-shared-nonprod`, `corp-bu-supply-dev`, and `corp-bu-eshop-dev`. Other non-production deployments can set namespace suffixes such as `qa` or `lte` in their environment tfvars.
+- Resource group, VNet, subnet, Key Vault, SQL, workload identity, Argo CD namespace, and workload namespace names end in the environment (`dev` or `prod`).
+- The AKS cluster and shared ACR instead use the shared suffix `nonprod` for dev and `prod` for prod. For example, dev uses `corp-bu-shared-nonprod`, while its Kubernetes namespaces are `corp-bu-supply-dev` and `corp-bu-eshop-dev`.
+- Business-unit settings are grouped by key in `business_units` within each environment's tfvars. Each entry controls its namespace, Key Vault secrets, and Argo CD repository URL.
 
-### 7. Argo CD Installation
-- Installed via official Helm chart (`https://argoproj.github.io/argo-helm`) into dedicated namespace `argocd`.
+### 7. Argo CD Projects and Applications
+- Terraform creates a separate AppProject and Application for each business unit.
+- Each project is limited to that unit's configured Git repository and environment namespace. Application paths are derived as `env/{environment}`, so dev and prod share a repository but deploy from different folders.
+- Set each unit's actual repository URL in `business_units` in both environment tfvars. Applications are created without automated sync; enable sync in Argo CD only after reviewing the repository contents.
 
-### 8. Cost-optimized SKUs
+### 8. Argo CD Installation
+- Installed via the official Helm chart (`https://argoproj.github.io/argo-helm`) into an environment-specific namespace such as `argocd-dev` or `argocd-prod`.
+
+### 9. Cost-optimized SKUs
 - ACR uses **Basic**, the eShop Azure SQL Database uses **Basic** (2 GB limit), and Key Vault uses **Standard**.
 - AKS uses the **Free** control-plane tier with **Standard_D2s_v6** system nodes.
 
@@ -138,6 +148,8 @@ rg_bu_supply:
 2. An existing Azure Storage Account for Terraform remote state (configured in `env/{environment}/backend.hcl`).
 3. An existing Log Analytics Workspace ID.
 4. Helm CLI installed.
+5. A Microsoft Entra DBA group, configured with `DBA_GROUP_NAME` and `DBA_GROUP_ID` in each environment's tfvars.
+6. A Git repository for each business unit, configured under `business_units`; the repository must contain an `env/dev` and/or `env/prod` folder.
 
 ### Step 1: Initialize Terraform
 Navigate to the `infraascode` directory, populate Helm's chart repository cache, and initialize Terraform:

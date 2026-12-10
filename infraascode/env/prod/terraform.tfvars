@@ -4,14 +4,25 @@
 ###############################################################################
 
 environment                   = "prod"
-aks_cluster_name               = "corp-bu-shared-prod"
-aks_namespace_supply           = "corp-bu-supply-prod"
-aks_namespace_eshop             = "corp-bu-eshop-prod"
+aks_cluster_name              = "corp-bu-shared-prod"
 location                      = "centralus"
 organization                  = "corp"
-resource_group_bu_shared_name = "rg_bu_shared"
-resource_group_bu_eshop_name  = "rg_bu_eshop"
-resource_group_bu_supply_name = "rg_bu_supply"
+resource_group_bu_shared_name = "rg-bu-shared-prod"
+resource_group_bu_eshop_name  = "rg-bu-eshop-prod"
+resource_group_bu_supply_name = "rg-bu-supply-prod"
+
+business_units = {
+  eshop = {
+    namespace              = "corp-bu-eshop-prod"
+    key_vault_secret_names = []
+    argocd_repository_url  = "https://github.com/TechWithWu/appproject-eshop.git"
+  }
+  supply = {
+    namespace              = "corp-bu-supply-prod"
+    key_vault_secret_names = []
+    argocd_repository_url  = "https://github.com/TechWithWu/appproject-supply.git"
+  }
+}
 
 # Network CIDRs
 vnet_address_space        = ["10.100.0.0/16"]
@@ -35,14 +46,11 @@ aks_system_vm_size        = "Standard_D2s_v6"
 acr_sku = "Basic"
 
 # Azure SQL Server & Database
-sql_admin_username        = "sqladmin"
-sql_database_sku          = "Basic"
-eshop_key_vault_secret_names  = []
-supply_key_vault_secret_names = []
-sql_entra_admin_login     = "GuokasWu"
-sql_entra_admin_object_id = "cd016e03-5f34-404d-bb50-c139970285c3"
+sql_database_sku = "Basic"
+DBA_GROUP_NAME   = "SQL DBA GROUP"
+DBA_GROUP_ID     = "000000000000000000000000000000000"
 
 # Argo CD Configuration
 argocd_helm_chart_version  = "10.20.4"
-argocd_namespace           = "argocd"
+argocd_namespace           = "argocd-prod"
 argocd_server_service_type = "ClusterIP"

@@ -3,13 +3,58 @@
 # Provisions Namespaces, Argo CD via Helm, and Cilium Baseline Network Policies
 ###############################################################################
 
+locals {
+  argocd_app_objects = flatten([
+    for business_unit, config in var.business_units : [
+      {
+        apiVersion = "argoproj.io/v1alpha1"
+        kind       = "AppProject"
+        metadata = {
+          name      = "app-${business_unit}-${var.environment}"
+          namespace = var.argocd_namespace
+        }
+        spec = {
+          description = "Argo CD project for the ${business_unit} business unit (${var.environment})."
+          sourceRepos = [config.argocd_repository_url]
+          destinations = [{
+            namespace = config.namespace
+            server    = "https://kubernetes.default.svc"
+          }]
+          clusterResourceWhitelist   = []
+          namespaceResourceWhitelist = [{ group = "*", kind = "*" }]
+        }
+      },
+      {
+        apiVersion = "argoproj.io/v1alpha1"
+        kind       = "Application"
+        metadata = {
+          name      = "app-${business_unit}-${var.environment}"
+          namespace = var.argocd_namespace
+        }
+        spec = {
+          project = "app-${business_unit}-${var.environment}"
+          source = {
+            repoURL        = config.argocd_repository_url
+            targetRevision = "HEAD"
+            path           = "env/${var.environment}"
+          }
+          destination = {
+            server    = "https://kubernetes.default.svc"
+            namespace = config.namespace
+          }
+        }
+      }
+    ]
+  ])
+}
+
 # 1. Application Namespaces
 resource "kubernetes_namespace" "bu_supply" {
   metadata {
-    name = var.aks_namespace_supply
+    name = var.business_units["supply"].namespace
     labels = {
       "app.kubernetes.io/part-of"   = "corp-bu-supply"
-      "kubernetes.io/metadata.name" = var.aks_namespace_supply
+      "kubernetes.io/metadata.name" = var.business_units["supply"].namespace
       "environment"                 = var.environment
     }
   }
@@ -17,10 +62,10 @@ resource "kubernetes_namespace" "bu_supply" {
 
 resource "kubernetes_namespace" "bu_eshop" {
   metadata {
-    name = var.aks_namespace_eshop
+    name = var.business_units["eshop"].namespace
     labels = {
       "app.kubernetes.io/part-of"   = "corp-bu-eshop"
-      "kubernetes.io/metadata.name" = var.aks_namespace_eshop
+      "kubernetes.io/metadata.name" = var.business_units["eshop"].namespace
       "environment"                 = var.environment
     }
   }
@@ -28,7 +73,7 @@ resource "kubernetes_namespace" "bu_eshop" {
 
 # 2. Argo CD Helm Installation
 resource "helm_release" "argocd" {
-  name             = "argocd"
+  name             = "argocd-${var.environment}"
   repository       = "https://argoproj.github.io/argo-helm"
   chart            = "argo-cd"
   version          = var.argocd_helm_chart_version
@@ -67,6 +112,7 @@ resource "helm_release" "argocd" {
       redis-ha = {
         enabled = false
       }
+      extraObjects = local.argocd_app_objects
     })
   ]
 }

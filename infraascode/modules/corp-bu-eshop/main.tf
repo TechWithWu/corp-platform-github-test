@@ -6,6 +6,11 @@
 
 data "azurerm_client_config" "current" {}
 
+locals {
+  product_name           = "eshop-api"
+  workload_identity_name = "id-corp-bu-eshop-${local.product_name}-${var.environment}"
+}
+
 # 1. Resource Group for eShop
 resource "azurerm_resource_group" "rg_bu_eshop" {
   name     = var.resource_group_name
@@ -39,12 +44,6 @@ module "key_vault" {
 }
 
 # 3. Azure SQL Server & Database
-resource "random_password" "sql_admin_password" {
-  length           = 24
-  special          = true
-  override_special = "!#$%&*()-_=+[]{}<>:?"
-}
-
 resource "azurerm_mssql_server" "sql_server" {
   name                          = var.sql_server_name
   resource_group_name           = azurerm_resource_group.rg_bu_eshop.name
@@ -53,25 +52,21 @@ resource "azurerm_mssql_server" "sql_server" {
   minimum_tls_version           = "1.2"
   public_network_access_enabled = true
 
-  administrator_login          = var.sql_admin_username
-  administrator_login_password = random_password.sql_admin_password.result
-
-  # Passwordless Entra ID administrator
   azuread_administrator {
-    login_username              = var.sql_entra_admin_login
-    object_id                   = coalesce(var.sql_entra_admin_object_id, data.azurerm_client_config.current.object_id)
-    azuread_authentication_only = false
+    login_username              = var.DBA_GROUP_NAME
+    object_id                   = var.DBA_GROUP_ID
+    azuread_authentication_only = true
   }
 
   tags = var.tags
 }
 
 # Allow Azure-hosted workloads to reach the public SQL endpoint.
-resource "azurerm_mssql_firewall_rule" "allow_azure_services" {
-  name             = "AllowAzureServices"
+resource "azurerm_mssql_firewall_rule" "allow_public_access" {
+  name             = "AllowPublicAccess"
   server_id        = azurerm_mssql_server.sql_server.id
   start_ip_address = "0.0.0.0"
-  end_ip_address   = "0.0.0.0"
+  end_ip_address   = "255.255.255.255"
 }
 
 # Azure SQL Database for eShop
@@ -86,7 +81,7 @@ resource "azurerm_mssql_database" "sql_db" {
 
 # 4. Dedicated workload identity for eShop workloads
 resource "azurerm_user_assigned_identity" "workload" {
-  name                = var.workload_identity_name
+  name                = local.workload_identity_name
   resource_group_name = azurerm_resource_group.rg_bu_eshop.name
   location            = var.location
   tags                = var.tags

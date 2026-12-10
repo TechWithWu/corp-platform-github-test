@@ -3,14 +3,13 @@ variable "environment" {
   type        = string
 }
 
-variable "aks_namespace_supply" {
-  description = "Environment-specific namespace for supply workloads."
-  type        = string
-}
-
-variable "aks_namespace_eshop" {
-  description = "Environment-specific namespace for eShop workloads."
-  type        = string
+variable "business_units" {
+  description = "Business-unit namespace, secrets, and Argo CD repository configuration."
+  type = map(object({
+    namespace              = string
+    key_vault_secret_names = list(string)
+    argocd_repository_url  = string
+  }))
 }
 
 variable "argocd_helm_chart_version" {
@@ -20,9 +19,8 @@ variable "argocd_helm_chart_version" {
 }
 
 variable "argocd_namespace" {
-  description = "Namespace to install Argo CD into."
+  description = "Environment-specific namespace to install Argo CD into."
   type        = string
-  default     = "argocd"
 }
 
 variable "argocd_server_service_type" {

@@ -4,13 +4,13 @@
 ###############################################################################
 
 variable "environment" {
-  description = "Target deployment tier (e.g. dev, test, staging, prod)."
+  description = "Target deployment environment."
   type        = string
   default     = "dev"
 
   validation {
-    condition     = contains(["dev", "development", "test", "qa", "lte", "stage", "staging", "prod", "production"], lower(var.environment))
-    error_message = "The environment variable must be one of: dev, test, qa, lte, stage, staging, prod."
+    condition     = contains(["dev", "prod"], var.environment)
+    error_message = "The environment variable must be either dev or prod."
   }
 }
 
@@ -29,19 +29,31 @@ variable "organization" {
 variable "resource_group_bu_shared_name" {
   description = "Name of the resource group hosting shared business unit resources (AKS, ACR, VNet)."
   type        = string
-  default     = "rg_bu_shared"
+
+  validation {
+    condition     = endswith(var.resource_group_bu_shared_name, "-${var.environment}")
+    error_message = "The shared resource group name must end with the selected environment."
+  }
 }
 
 variable "resource_group_bu_eshop_name" {
   description = "Name of the resource group hosting eShop business unit resources (Key Vault, SQL Database)."
   type        = string
-  default     = "rg_bu_eshop"
+
+  validation {
+    condition     = endswith(var.resource_group_bu_eshop_name, "-${var.environment}")
+    error_message = "The eShop resource group name must end with the selected environment."
+  }
 }
 
 variable "resource_group_bu_supply_name" {
   description = "Name of the separate resource group for supply business unit resources."
   type        = string
-  default     = "rg_bu_supply"
+
+  validation {
+    condition     = endswith(var.resource_group_bu_supply_name, "-${var.environment}")
+    error_message = "The supply resource group name must end with the selected environment."
+  }
 }
 
 ###############################################################################
@@ -61,32 +73,42 @@ variable "subnet_bu_shared_prefixes" {
 }
 
 variable "aks_cluster_name" {
-  description = "AKS cluster name for this environment, for example corp-bu-shared-nonprod."
+  description = "AKS cluster name using prod or nonprod as its environment suffix."
   type        = string
 
   validation {
-    condition     = length(var.aks_cluster_name) <= 63 && can(regex("^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", var.aks_cluster_name))
-    error_message = "The AKS cluster name must be a lowercase DNS-compatible name no longer than 63 characters."
+    condition = (
+      length(var.aks_cluster_name) <= 63 &&
+      can(regex("^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", var.aks_cluster_name)) &&
+      endswith(var.aks_cluster_name, var.environment == "prod" ? "-prod" : "-nonprod")
+    )
+    error_message = "The AKS cluster name must be lowercase DNS-compatible, no longer than 63 characters, and end with -prod or -nonprod as appropriate."
   }
 }
 
-variable "aks_namespace_supply" {
-  description = "Environment-specific Kubernetes namespace for the supply workloads."
-  type        = string
+variable "business_units" {
+  description = "Environment-specific configuration keyed by business unit."
+  type = map(object({
+    namespace              = string
+    key_vault_secret_names = list(string)
+    argocd_repository_url  = string
+  }))
 
   validation {
-    condition     = length(var.aks_namespace_supply) <= 63 && can(regex("^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", var.aks_namespace_supply))
-    error_message = "The supply namespace must be a valid lowercase Kubernetes namespace name."
-  }
-}
-
-variable "aks_namespace_eshop" {
-  description = "Environment-specific Kubernetes namespace for the eShop workloads."
-  type        = string
-
-  validation {
-    condition     = var.aks_namespace_supply != var.aks_namespace_eshop && length(var.aks_namespace_eshop) <= 63 && can(regex("^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", var.aks_namespace_eshop))
-    error_message = "The eShop namespace must be a valid lowercase Kubernetes namespace name distinct from the supply namespace."
+    condition = (
+      length(var.business_units) == 2 &&
+      contains(keys(var.business_units), "eshop") &&
+      contains(keys(var.business_units), "supply") &&
+      alltrue([
+        for config in values(var.business_units) :
+        length(config.namespace) <= 63 &&
+        can(regex("^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", config.namespace)) &&
+        endswith(config.namespace, "-${var.environment}") &&
+        can(regex("^(https://|ssh://|git@)", config.argocd_repository_url))
+      ]) &&
+      var.business_units["eshop"].namespace != var.business_units["supply"].namespace
+    )
+    error_message = "Configure exactly eshop and supply, with distinct valid Kubernetes namespaces and valid Git repository URLs."
   }
 }
 
@@ -168,40 +190,30 @@ variable "acr_sku" {
 # Azure SQL & Key Vault Variables
 ###############################################################################
 
-variable "sql_admin_username" {
-  description = "Administrator login username for Azure SQL Server."
-  type        = string
-  default     = "sqladmin"
-}
-
 variable "sql_database_sku" {
   description = "Performance SKU for the eShop Azure SQL Database."
   type        = string
   default     = "Basic"
 }
 
-variable "sql_entra_admin_login" {
-  description = "Display name / group name for the Entra ID administrator of Azure SQL Server."
+variable "DBA_GROUP_NAME" {
+  description = "Microsoft Entra ID display name of the DBA group for Azure SQL Server."
   type        = string
-  default     = "AzureSQLAdmins"
+
+  validation {
+    condition     = length(trimspace(var.DBA_GROUP_NAME)) > 0
+    error_message = "DBA_GROUP_NAME must not be empty."
+  }
 }
 
-variable "sql_entra_admin_object_id" {
-  description = "Entra ID Object ID for the designated Azure SQL administrator group/service principal (passwordless authentication)."
+variable "DBA_GROUP_ID" {
+  description = "Microsoft Entra ID object ID of the DBA group for Azure SQL Server."
   type        = string
-  default     = ""
-}
 
-variable "eshop_key_vault_secret_names" {
-  description = "Names of existing eShop Key Vault secrets to mount through the Secrets Store CSI Driver."
-  type        = list(string)
-  default     = []
-}
-
-variable "supply_key_vault_secret_names" {
-  description = "Names of existing supply Key Vault secrets to mount through the Secrets Store CSI Driver."
-  type        = list(string)
-  default     = []
+  validation {
+    condition     = can(regex("^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$", var.DBA_GROUP_ID))
+    error_message = "DBA_GROUP_ID must be a valid Microsoft Entra object ID (UUID)."
+  }
 }
 
 ###############################################################################
@@ -215,9 +227,13 @@ variable "argocd_helm_chart_version" {
 }
 
 variable "argocd_namespace" {
-  description = "Kubernetes namespace to install Argo CD into."
+  description = "Environment-specific Kubernetes namespace to install Argo CD into."
   type        = string
-  default     = "argocd"
+
+  validation {
+    condition     = endswith(var.argocd_namespace, "-${var.environment}")
+    error_message = "The Argo CD namespace must end with the selected environment."
+  }
 }
 
 variable "argocd_server_service_type" {

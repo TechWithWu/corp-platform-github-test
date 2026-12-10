@@ -5,6 +5,11 @@
 
 data "azurerm_client_config" "current" {}
 
+locals {
+  product_name           = "supply-api"
+  workload_identity_name = "id-corp-bu-supply-${local.product_name}-${var.environment}"
+}
+
 resource "azurerm_resource_group" "rg_bu_supply" {
   name     = var.resource_group_name
   location = var.location
@@ -35,7 +40,7 @@ module "key_vault" {
 }
 
 resource "azurerm_user_assigned_identity" "workload" {
-  name                = var.workload_identity_name
+  name                = local.workload_identity_name
   resource_group_name = azurerm_resource_group.rg_bu_supply.name
   location            = var.location
   tags                = var.tags

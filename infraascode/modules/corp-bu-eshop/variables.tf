@@ -6,9 +6,6 @@ terraform {
     kubernetes = {
       source = "hashicorp/kubernetes"
     }
-    random = {
-      source = "hashicorp/random"
-    }
   }
 }
 
@@ -37,10 +34,14 @@ variable "sql_database_name" {
   type        = string
 }
 
-variable "sql_admin_username" {
-  description = "Administrator username for Azure SQL Server."
+variable "DBA_GROUP_NAME" {
+  description = "Microsoft Entra ID display name of the DBA group for Azure SQL Server."
   type        = string
-  default     = "sqladmin"
+}
+
+variable "DBA_GROUP_ID" {
+  description = "Microsoft Entra ID object ID of the DBA group for Azure SQL Server."
+  type        = string
 }
 
 variable "sql_database_sku" {
@@ -49,16 +50,9 @@ variable "sql_database_sku" {
   default     = "Basic"
 }
 
-variable "sql_entra_admin_login" {
-  description = "Display name / group name for the Entra ID administrator."
+variable "environment" {
+  description = "Deployment environment used to name the eShop workload identity."
   type        = string
-  default     = "AzureSQLAdmins"
-}
-
-variable "sql_entra_admin_object_id" {
-  description = "Entra ID Object ID for the designated Azure SQL administrator group/service principal."
-  type        = string
-  default     = ""
 }
 
 variable "aks_oidc_issuer_url" {
@@ -68,11 +62,6 @@ variable "aks_oidc_issuer_url" {
 
 variable "kubernetes_namespace" {
   description = "Kubernetes namespace hosting eShop workloads."
-  type        = string
-}
-
-variable "workload_identity_name" {
-  description = "Name of the eShop user-assigned workload identity."
   type        = string
 }
 

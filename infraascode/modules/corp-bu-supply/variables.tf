@@ -24,6 +24,11 @@ variable "key_vault_name" {
   type        = string
 }
 
+variable "environment" {
+  description = "Deployment environment used to name the supply workload identity."
+  type        = string
+}
+
 variable "aks_oidc_issuer_url" {
   description = "OIDC issuer URL of the AKS cluster."
   type        = string
@@ -31,11 +36,6 @@ variable "aks_oidc_issuer_url" {
 
 variable "kubernetes_namespace" {
   description = "Kubernetes namespace hosting supply workloads."
-  type        = string
-}
-
-variable "workload_identity_name" {
-  description = "Name of the supply user-assigned workload identity."
   type        = string
 }
 

@@ -13,6 +13,11 @@ variable "vnet_name" {
   type        = string
 }
 
+variable "subnet_name" {
+  description = "Environment-specific name of the AKS node subnet."
+  type        = string
+}
+
 variable "address_space" {
   description = "Address space CIDRs for the Virtual Network."
   type        = list(string)

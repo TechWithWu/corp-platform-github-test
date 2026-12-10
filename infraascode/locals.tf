@@ -4,26 +4,23 @@
 ###############################################################################
 
 locals {
-  is_production = lower(var.environment) == "prod" || lower(var.environment) == "production"
+  is_production             = lower(var.environment) == "prod"
+  shared_environment_suffix = local.is_production ? "prod" : "nonprod"
 
   # Normalized organization string
   org_clean = lower(replace(var.organization, "/[^a-zA-Z0-9]/", ""))
 
   # Resource Names
-  vnet_name      = "vnet-bu-shared-${var.environment}"
-  aks_dns_prefix = "aks-shared-${var.environment}"
+  vnet_name          = "vnet-bu-shared-${var.environment}"
+  subnet_shared_name = "subnet-bu-shared-${var.environment}"
+  aks_dns_prefix     = "aks-shared-${local.shared_environment_suffix}"
 
   # Globally unique names for Azure PaaS services (ACR, Key Vault, Azure SQL)
-  acr_name                 = "cr${local.org_clean}${lower(var.environment)}${random_id.unique.hex}"
-  key_vault_name           = "kv-eshop-${lower(var.environment)}-${random_id.unique.hex}"
-  sql_server_name          = "sql-eshop-${lower(var.environment)}-${random_id.unique.hex}"
-  sql_database_name        = "sqldb-eshop-${lower(var.environment)}"
-  supply_key_vault_name    = "kv-supply-${lower(var.environment)}-${random_id.unique.hex}"
-  eshop_workload_identity  = "id-${lower(var.environment)}-eshop"
-  supply_workload_identity = "id-${lower(var.environment)}-supply"
-
-  # Subnet Name Constants
-  subnet_shared_name = "subnet_bu_shared"
+  acr_name              = "cr${local.org_clean}${local.shared_environment_suffix}${random_id.unique.hex}"
+  key_vault_name        = "kv-eshop-${lower(var.environment)}-${random_id.unique.hex}"
+  sql_server_name       = "sql-eshop-${lower(var.environment)}-${random_id.unique.hex}"
+  sql_database_name     = "sqldb-eshop-${lower(var.environment)}"
+  supply_key_vault_name = "kv-supply-${lower(var.environment)}-${random_id.unique.hex}"
 
   # Standard resource tags
   tags = {

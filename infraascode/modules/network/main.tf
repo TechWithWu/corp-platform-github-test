@@ -14,7 +14,7 @@ module "virtual_network" {
 
   subnets = {
     subnet_bu_shared = {
-      name             = "subnet_bu_shared"
+      name             = var.subnet_name
       address_prefixes = var.subnet_bu_shared_prefixes
     }
   }
