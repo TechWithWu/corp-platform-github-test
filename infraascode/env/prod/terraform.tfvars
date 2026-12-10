@@ -3,8 +3,10 @@
 # Copy this file to terraform.tfvars or env/{environment}/terraform.tfvars
 ###############################################################################
 
-environment                   = "prod"
-aks_cluster_name              = "corp-bu-shared-prod"
+environment      = "prod"
+aks_cluster_name = "corp-bu-shared-prod"
+# Replace with the Microsoft Entra object ID of the AKS administrator group.
+aks_admin_group_object_id     = "REPLACE_WITH_AKS_ADMIN_GROUP_OBJECT_ID"
 location                      = "centralus"
 organization                  = "corp"
 resource_group_bu_shared_name = "rg-bu-shared-prod"
@@ -49,6 +51,7 @@ DBA_GROUP_NAME   = "SQL DBA GROUP"
 DBA_GROUP_ID     = "e526c06e-7352-4a6d-bddd-701a42a4dac1"
 
 # Argo CD Configuration
-argocd_helm_chart_version  = "10.20.4"
-argocd_namespace           = "argocd-prod"
-argocd_server_service_type = "ClusterIP"
+argocd_helm_chart_version      = "10.20.4"
+argocd_namespace               = "argocd-prod"
+argocd_server_service_type     = "ClusterIP"
+platform_argocd_repository_url = "https://github.com/TechWithWu/REPLACE_WITH_PLATFORM_REPOSITORY.git"

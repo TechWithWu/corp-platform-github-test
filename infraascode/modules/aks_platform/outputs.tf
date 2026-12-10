@@ -29,21 +29,9 @@ output "aks_kubelet_identity_object_id" {
   value       = module.aks.kubelet_identity_id
 }
 
-output "admin_cluster_endpoint" {
+output "cluster_endpoint" {
   description = "Kubernetes API server endpoint."
   value       = try(module.aks.host, "")
-}
-
-output "admin_cluster_certificate" {
-  description = "Base64 encoded admin certificate."
-  value       = try(module.aks.kube_config[0].client_certificate, "")
-  sensitive   = true
-}
-
-output "admin_cluster_key" {
-  description = "Base64 encoded admin key."
-  value       = try(module.aks.kube_config[0].client_key, "")
-  sensitive   = true
 }
 
 output "cluster_ca_certificate" {

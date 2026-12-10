@@ -1,3 +1,17 @@
+terraform {
+  required_providers {
+    argocd = {
+      source = "argoproj-labs/argocd"
+    }
+    helm = {
+      source = "hashicorp/helm"
+    }
+    kubernetes = {
+      source = "hashicorp/kubernetes"
+    }
+  }
+}
+
 variable "environment" {
   description = "Target deployment environment tier."
   type        = string
@@ -19,6 +33,11 @@ variable "argocd_helm_chart_version" {
 
 variable "argocd_namespace" {
   description = "Environment-specific namespace to install Argo CD into."
+  type        = string
+}
+
+variable "platform_argocd_repository_url" {
+  description = "Git repository URL containing the platform Argo CD base configuration."
   type        = string
 }
 

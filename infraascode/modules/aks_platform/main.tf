@@ -35,8 +35,12 @@ module "aks" {
     system_assigned = true
   }
 
-  # Local certificate credentials are used by the Kubernetes and Helm providers.
-  local_account_disabled = false
+  local_account_disabled = true
+
+  azure_active_directory_role_based_access_control = {
+    admin_group_object_ids = [var.aks_admin_group_object_id]
+    azure_rbac_enabled     = true
+  }
 
   oidc_issuer_enabled       = true
   workload_identity_enabled = true

@@ -63,6 +63,22 @@ jobs:
           TF_IN_AUTOMATION: 'true'
         run: terraform init -backend-config="env/${{ env.TF_ENV }}/backend.hcl"
 
+      - name: 'Install kubelogin'
+        uses: azure/use-kubelogin@v1
+
+      - name: 'Configure AKS kubeconfig for Argo CD provider'
+        env:
+          ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          ARM_USE_OIDC: true
+        run: |
+          az aks get-credentials \
+            --resource-group "$(terraform output -raw resource_group_bu_shared_name)" \
+            --name "$(terraform output -raw aks_cluster_name)" \
+            --overwrite-existing
+          kubelogin convert-kubeconfig -l azurecli
+
       - name: 'Terraform Validate'
         run: terraform validate
 
@@ -108,14 +124,6 @@ jobs:
         run: |
           gh pr comment ${{ github.event.pull_request.number }} -F comment.md
 
-      - name: 'Archive Terraform Plan Artifact'
-        uses: actions/upload-artifact@v4
-        with:
-          name: gac-tfplan
-          path: infraascode/tfplan
-          retention-days: 7
-          if-no-files-found: error
-
   terraform-apply:
     name: 'Terraform Apply (Requires Approval)'
     needs: [terraform-test-and-plan]
@@ -144,12 +152,6 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      - name: 'Download Planned Artifact'
-        uses: actions/download-artifact@v4
-        with:
-          name: gac-tfplan
-          path: infraascode
-
       - name: 'Terraform Init (Azure Storage State Backend)'
         env:
           ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
@@ -158,6 +160,22 @@ jobs:
           ARM_USE_OIDC: true
           TF_IN_AUTOMATION: 'true'
         run: terraform init -backend-config="env/${{ env.TF_ENV }}/backend.hcl"
+
+      - name: 'Install kubelogin'
+        uses: azure/use-kubelogin@v1
+
+      - name: 'Configure AKS kubeconfig for Argo CD provider'
+        env:
+          ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          ARM_USE_OIDC: true
+        run: |
+          az aks get-credentials \
+            --resource-group "$(terraform output -raw resource_group_bu_shared_name)" \
+            --name "$(terraform output -raw aks_cluster_name)" \
+            --overwrite-existing
+          kubelogin convert-kubeconfig -l azurecli
 
       - name: 'Terraform Plan and Apply Approved Changes'
         id: apply

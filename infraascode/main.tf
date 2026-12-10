@@ -48,6 +48,7 @@ module "aks_platform" {
   acr_name                            = local.acr_name
   acr_sku                             = var.acr_sku
   aks_cluster_name                    = var.aks_cluster_name
+  aks_admin_group_object_id           = var.aks_admin_group_object_id
   aks_dns_prefix                      = local.aks_dns_prefix
   aks_kubernetes_version              = var.aks_kubernetes_version
   aks_subnet_id                       = module.network.subnet_bu_shared_id
@@ -120,9 +121,16 @@ module "kubernetes_workloads" {
   argocd_helm_chart_version         = var.argocd_helm_chart_version
   argocd_namespace                  = var.argocd_namespace
   argocd_server_service_type        = var.argocd_server_service_type
+  platform_argocd_repository_url    = var.platform_argocd_repository_url
   argocd_github_app_id              = var.argocd_github_app_id
   argocd_github_app_installation_id = var.argocd_github_app_installation_id
   argocd_github_app_private_key     = var.argocd_github_app_private_key
+
+  providers = {
+    argocd     = argocd
+    helm       = helm
+    kubernetes = kubernetes
+  }
 
   depends_on = [module.aks_platform]
 }

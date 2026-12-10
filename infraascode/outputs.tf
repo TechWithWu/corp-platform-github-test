@@ -210,3 +210,8 @@ output "namespace_bu_eshop" {
   description = "Configured name of the eShop Kubernetes namespace."
   value       = module.kubernetes_workloads.namespace_bu_eshop
 }
+
+output "namespace_platform" {
+  description = "Configured name of the shared platform Kubernetes namespace."
+  value       = module.kubernetes_workloads.namespace_platform
+}

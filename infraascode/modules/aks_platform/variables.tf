@@ -29,6 +29,16 @@ variable "aks_cluster_name" {
   type        = string
 }
 
+variable "aks_admin_group_object_id" {
+  description = "Microsoft Entra security group object ID granted AKS administrator access."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$", var.aks_admin_group_object_id))
+    error_message = "aks_admin_group_object_id must be a valid Microsoft Entra object ID (UUID)."
+  }
+}
+
 variable "aks_dns_prefix" {
   description = "DNS prefix for the AKS cluster."
   type        = string

@@ -17,3 +17,8 @@ output "namespace_bu_eshop" {
   description = "Configured name of the eShop Kubernetes namespace."
   value       = kubernetes_namespace.bu_eshop.metadata[0].name
 }
+
+output "namespace_platform" {
+  description = "Configured name of the shared platform Kubernetes namespace."
+  value       = kubernetes_namespace.platform.metadata[0].name
+}

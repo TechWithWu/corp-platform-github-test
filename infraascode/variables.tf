@@ -86,6 +86,16 @@ variable "aks_cluster_name" {
   }
 }
 
+variable "aks_admin_group_object_id" {
+  description = "Microsoft Entra security group object ID granted AKS administrator access."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$", var.aks_admin_group_object_id))
+    error_message = "aks_admin_group_object_id must be a valid Microsoft Entra object ID (UUID)."
+  }
+}
+
 variable "business_units" {
   description = "Environment-specific configuration keyed by business unit."
   type = map(object({
@@ -232,6 +242,16 @@ variable "argocd_namespace" {
   validation {
     condition     = endswith(var.argocd_namespace, "-${var.environment}")
     error_message = "The Argo CD namespace must end with the selected environment."
+  }
+}
+
+variable "platform_argocd_repository_url" {
+  description = "Git repository URL containing the shared platform Argo CD base configuration."
+  type        = string
+
+  validation {
+    condition     = can(regex("^(https://|ssh://|git@)", var.platform_argocd_repository_url))
+    error_message = "platform_argocd_repository_url must be a valid HTTPS or SSH Git repository URL."
   }
 }
 
