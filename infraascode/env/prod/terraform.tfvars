@@ -46,7 +46,7 @@ acr_sku = "Basic"
 # Azure SQL Server & Database
 sql_database_sku = "Basic"
 DBA_GROUP_NAME   = "SQL DBA GROUP"
-DBA_GROUP_ID     = "000000000000000000000000000000000"
+DBA_GROUP_ID     = "e526c06e-7352-4a6d-bddd-701a42a4dac1"
 
 # Argo CD Configuration
 argocd_helm_chart_version  = "10.20.4"
