@@ -51,6 +51,5 @@ DBA_GROUP_NAME   = "SQL DBA GROUP"
 DBA_GROUP_ID     = "e526c06e-7352-4a6d-bddd-701a42a4dac1"
 
 # Argo CD Configuration
-argocd_namespace               = "argocd-prod"
 argocd_server_service_type     = "ClusterIP"
 platform_argocd_repository_url = "https://github.com/TechWithWu/REPLACE_WITH_PLATFORM_REPOSITORY.git"

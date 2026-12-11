@@ -4,7 +4,7 @@
 ###############################################################################
 
 locals {
-  platform_namespace = "platform-${var.environment}"
+  platform_namespace = var.platform_namespace
 }
 
 # 1. Workload and platform namespaces

@@ -126,7 +126,7 @@ Argo CD:
 - Terraform outputs `workload_identity_*_name`, `workload_identity_*_client_id`, `workload_identity_*_principal_id`, and service account names. eShop SQL server endpoints are also available for application and database setup. The SQL role statements are examples; adjust them to the application's least-privilege needs.
 
 ### 6. Environment-specific names
-- Resource group, VNet, subnet, Key Vault, SQL, workload identity, Argo CD namespace, and workload namespace names end in the environment (`dev` or `prod`).
+- Resource group, VNet, subnet, Key Vault, SQL, workload identity, and business-unit namespace names end in the environment (`dev` or `prod`). The shared platform and Argo CD namespaces use the environment tier suffix: `platform-nonprod` / `argocd-nonprod` outside production and `platform-prod` / `argocd-prod` in production.
 - The AKS cluster and shared ACR instead use the shared suffix `nonprod` for dev and `prod` for prod. For example, dev uses `corp-bu-shared-nonprod`, while its Kubernetes namespaces are `corp-bu-supply-dev` and `corp-bu-eshop-dev`.
 - Business-unit settings are grouped by key in `business_units` within each environment's tfvars. Each entry controls its namespace, Key Vault secrets, and Argo CD repository URL.
 

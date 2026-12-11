@@ -20,7 +20,12 @@ variable "business_units" {
 }
 
 variable "argocd_namespace" {
-  description = "Environment-specific namespace to install Argo CD into."
+  description = "Resolved environment-tier namespace where Argo CD is installed."
+  type        = string
+}
+
+variable "platform_namespace" {
+  description = "Resolved environment-tier namespace for shared platform resources."
   type        = string
 }
 

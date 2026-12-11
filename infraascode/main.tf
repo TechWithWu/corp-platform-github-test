@@ -48,7 +48,7 @@ module "aks_platform" {
   acr_name                            = local.acr_name
   acr_sku                             = var.acr_sku
   aks_cluster_name                    = var.aks_cluster_name
-  argocd_namespace                    = var.argocd_namespace
+  argocd_namespace                    = local.argocd_namespace
   argocd_server_service_type          = var.argocd_server_service_type
   aks_admin_group_object_id           = var.aks_admin_group_object_id
   aks_dns_prefix                      = local.aks_dns_prefix
@@ -120,7 +120,8 @@ module "kubernetes_workloads" {
 
   environment                       = var.environment
   business_units                    = var.business_units
-  argocd_namespace                  = var.argocd_namespace
+  argocd_namespace                  = local.argocd_namespace
+  platform_namespace                = local.platform_namespace
   platform_argocd_repository_url    = var.platform_argocd_repository_url
   argocd_github_app_id              = var.argocd_github_app_id
   argocd_github_app_installation_id = var.argocd_github_app_installation_id

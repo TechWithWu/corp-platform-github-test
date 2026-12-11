@@ -229,16 +229,6 @@ variable "DBA_GROUP_ID" {
 # Argo CD Variables
 ###############################################################################
 
-variable "argocd_namespace" {
-  description = "Environment-specific Kubernetes namespace for the Argo CD extension."
-  type        = string
-
-  validation {
-    condition     = endswith(var.argocd_namespace, "-${var.environment}")
-    error_message = "The Argo CD namespace must end with the selected environment."
-  }
-}
-
 variable "platform_argocd_repository_url" {
   description = "Git repository URL containing the shared platform Argo CD base configuration."
   type        = string
