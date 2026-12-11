@@ -1,6 +1,6 @@
 ###############################################################################
 # Kubernetes Workloads Sub-Module
-# Provisions Namespaces, Argo CD via Helm, and Cilium Baseline Network Policies
+# Provisions Namespaces, Argo CD configuration, and Cilium Baseline Network Policies
 ###############################################################################
 
 locals {
@@ -40,182 +40,137 @@ resource "kubernetes_namespace" "platform" {
   }
 }
 
-resource "kubernetes_namespace" "argocd" {
+# 2. Configure the platform project and repository.
+resource "kubernetes_secret_v1" "platform_repository" {
   metadata {
-    name = var.argocd_namespace
+    name      = "platform-repository"
+    namespace = var.argocd_namespace
     labels = {
-      "app.kubernetes.io/part-of" = "argocd"
-      environment                 = var.environment
+      "argocd.argoproj.io/secret-type" = "repository"
     }
+  }
+
+  data = {
+    url                     = var.platform_argocd_repository_url
+    type                    = "git"
+    project                 = "platform-${var.environment}"
+    githubAppID             = var.argocd_github_app_id
+    githubAppInstallationID = var.argocd_github_app_installation_id
+    githubAppPrivateKey     = var.argocd_github_app_private_key
   }
 }
 
-# 2. Install Argo CD and wait for its workloads and CRDs to become ready.
-resource "helm_release" "argocd" {
-  name             = "argocd-${var.environment}"
-  repository       = "https://argoproj.github.io/argo-helm"
-  chart            = "argo-cd"
-  version          = var.argocd_helm_chart_version
-  namespace        = var.argocd_namespace
-  create_namespace = false
-  wait             = true
-  timeout          = 900
-
-  values = [
-    yamlencode({
-      global = {
-        logging = {
-          level = "info"
-        }
-      }
-      server = {
-        service = {
-          type = var.argocd_server_service_type
-        }
-        extraArgs = [
-          "--insecure"
-        ]
-      }
-
-      controller = {
-        metrics = {
-          enabled = true
-        }
-      }
-      repoServer = {
-        metrics = {
-          enabled = true
-        }
-      }
-      dex = {
-        enabled = false
-      }
-      redis-ha = {
-        enabled = false
-      }
-    })
-  ]
+resource "kubernetes_manifest" "platform_project" {
+  manifest = {
+    apiVersion = "argoproj.io/v1alpha1"
+    kind       = "AppProject"
+    metadata = {
+      name      = "platform-${var.environment}"
+      namespace = var.argocd_namespace
+    }
+    spec = {
+      description = "Shared platform configuration for ${var.environment}."
+      sourceRepos = [var.platform_argocd_repository_url]
+      destinations = [{
+        server    = "https://kubernetes.default.svc"
+        namespace = local.platform_namespace
+      }]
+      namespaceResourceWhitelist = [{
+        group = "*"
+        kind  = "*"
+      }]
+      clusterResourceWhitelist = [{
+        group = "cilium.io"
+        kind  = "CiliumClusterwideNetworkPolicy"
+      }]
+    }
+  }
 
   depends_on = [
-    kubernetes_namespace.argocd,
     kubernetes_namespace.platform,
+    kubernetes_secret_v1.platform_repository,
+  ]
+}
+
+# 3. Configure business-unit projects, repositories, and Applications.
+resource "kubernetes_secret_v1" "business_unit_repository" {
+  for_each = var.business_units
+
+  metadata {
+    name      = "repository-${each.key}"
+    namespace = var.argocd_namespace
+    labels = {
+      "argocd.argoproj.io/secret-type" = "repository"
+    }
+  }
+
+  data = {
+    url                     = each.value.argocd_repository_url
+    type                    = "git"
+    project                 = "app-${each.key}-${var.environment}"
+    githubAppID             = var.argocd_github_app_id
+    githubAppInstallationID = var.argocd_github_app_installation_id
+    githubAppPrivateKey     = var.argocd_github_app_private_key
+  }
+}
+
+resource "kubernetes_manifest" "business_unit_project" {
+  for_each = var.business_units
+
+  manifest = {
+    apiVersion = "argoproj.io/v1alpha1"
+    kind       = "AppProject"
+    metadata = {
+      name      = "app-${each.key}-${var.environment}"
+      namespace = var.argocd_namespace
+    }
+    spec = {
+      description = "Argo CD project for the ${each.key} business unit (${var.environment})."
+      sourceRepos = [each.value.argocd_repository_url]
+      destinations = [{
+        server    = "https://kubernetes.default.svc"
+        namespace = each.value.namespace
+      }]
+      namespaceResourceWhitelist = [{
+        group = "*"
+        kind  = "*"
+      }]
+    }
+  }
+
+  depends_on = [
     kubernetes_namespace.bu_eshop,
     kubernetes_namespace.bu_supply,
+    kubernetes_secret_v1.business_unit_repository,
   ]
 }
 
-# 3. Manage the platform project and repository through the Argo CD provider.
-resource "argocd_project" "platform" {
-  metadata {
-    name      = "platform-${var.environment}"
-    namespace = var.argocd_namespace
-  }
+resource "kubernetes_manifest" "business_unit_application" {
+  for_each = var.business_units
 
-  spec {
-    description  = "Shared platform configuration for ${var.environment}."
-    source_repos = [var.platform_argocd_repository_url]
-
-    destination {
-      server    = "https://kubernetes.default.svc"
-      namespace = local.platform_namespace
+  manifest = {
+    apiVersion = "argoproj.io/v1alpha1"
+    kind       = "Application"
+    metadata = {
+      name      = "app-${each.key}-${var.environment}"
+      namespace = var.argocd_namespace
     }
-
-    namespace_resource_whitelist {
-      group = "*"
-      kind  = "*"
-    }
-
-    cluster_resource_whitelist {
-      group = "cilium.io"
-      kind  = "CiliumClusterwideNetworkPolicy"
+    spec = {
+      project = "app-${each.key}-${var.environment}"
+      source = {
+        repoURL        = each.value.argocd_repository_url
+        path           = "env/${var.environment}"
+        targetRevision = "HEAD"
+      }
+      destination = {
+        server    = "https://kubernetes.default.svc"
+        namespace = each.value.namespace
+      }
     }
   }
 
   depends_on = [
-    helm_release.argocd,
-    kubernetes_namespace.platform,
-  ]
-}
-
-resource "argocd_repository" "platform" {
-  repo                      = var.platform_argocd_repository_url
-  type                      = "git"
-  project                   = argocd_project.platform.metadata[0].name
-  githubapp_id              = var.argocd_github_app_id
-  githubapp_installation_id = var.argocd_github_app_installation_id
-  githubapp_private_key     = var.argocd_github_app_private_key
-
-  depends_on = [helm_release.argocd]
-}
-
-# 4. Manage business-unit projects, private repositories, and Applications.
-resource "argocd_project" "business_unit" {
-  for_each = var.business_units
-
-  metadata {
-    name      = "app-${each.key}-${var.environment}"
-    namespace = var.argocd_namespace
-  }
-
-  spec {
-    description  = "Argo CD project for the ${each.key} business unit (${var.environment})."
-    source_repos = [each.value.argocd_repository_url]
-
-    destination {
-      server    = "https://kubernetes.default.svc"
-      namespace = each.value.namespace
-    }
-
-    namespace_resource_whitelist {
-      group = "*"
-      kind  = "*"
-    }
-  }
-
-  depends_on = [helm_release.argocd]
-}
-
-resource "argocd_repository" "business_unit" {
-  for_each = var.business_units
-
-  repo                      = each.value.argocd_repository_url
-  type                      = "git"
-  project                   = argocd_project.business_unit[each.key].metadata[0].name
-  githubapp_id              = var.argocd_github_app_id
-  githubapp_installation_id = var.argocd_github_app_installation_id
-  githubapp_private_key     = var.argocd_github_app_private_key
-
-  depends_on = [helm_release.argocd]
-}
-
-resource "argocd_application" "business_unit" {
-  for_each = var.business_units
-
-  metadata {
-    name      = "app-${each.key}-${var.environment}"
-    namespace = var.argocd_namespace
-  }
-
-  cascade = false
-  wait    = false
-
-  spec {
-    project = argocd_project.business_unit[each.key].metadata[0].name
-
-    source {
-      repo_url        = argocd_repository.business_unit[each.key].repo
-      path            = "env/${var.environment}"
-      target_revision = "HEAD"
-    }
-
-    destination {
-      server    = "https://kubernetes.default.svc"
-      namespace = each.value.namespace
-    }
-  }
-
-  depends_on = [
-    argocd_project.business_unit,
-    argocd_repository.business_unit,
+    kubernetes_manifest.business_unit_project,
+    kubernetes_secret_v1.business_unit_repository,
   ]
 }

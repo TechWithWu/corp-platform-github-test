@@ -86,6 +86,24 @@ module "aks" {
   tags = var.tags
 }
 
+# Install and manage Argo CD through the AKS cluster extension.
+resource "azurerm_kubernetes_cluster_extension" "argocd" {
+  name              = "argocd-${var.aks_cluster_name}"
+  cluster_id        = module.aks.resource_id
+  extension_type    = "Microsoft.ArgoCD"
+  release_train     = "Preview"
+  release_namespace = var.argocd_namespace
+
+  configuration_settings = {
+    "server.service.type" = var.argocd_server_service_type
+  }
+
+  timeouts {
+    create = "60m"
+    update = "60m"
+  }
+}
+
 # Connect AKS managed Prometheus metrics to the existing Azure Monitor Workspace.
 resource "azurerm_monitor_data_collection_endpoint" "aks_prometheus" {
   count = var.azure_monitor_workspace_id != null ? 1 : 0

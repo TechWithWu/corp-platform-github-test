@@ -3,11 +3,6 @@ output "argocd_namespace" {
   value       = var.argocd_namespace
 }
 
-output "argocd_chart_version" {
-  description = "Version of the installed Argo CD Helm chart."
-  value       = var.argocd_helm_chart_version
-}
-
 output "namespace_bu_supply" {
   description = "Configured name of the supply Kubernetes namespace."
   value       = kubernetes_namespace.bu_supply.metadata[0].name

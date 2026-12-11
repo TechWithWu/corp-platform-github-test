@@ -1,11 +1,5 @@
 terraform {
   required_providers {
-    argocd = {
-      source = "argoproj-labs/argocd"
-    }
-    helm = {
-      source = "hashicorp/helm"
-    }
     kubernetes = {
       source = "hashicorp/kubernetes"
     }
@@ -25,12 +19,6 @@ variable "business_units" {
   }))
 }
 
-variable "argocd_helm_chart_version" {
-  description = "Version of the official Argo CD Helm chart."
-  type        = string
-  default     = "10.20.4"
-}
-
 variable "argocd_namespace" {
   description = "Environment-specific namespace to install Argo CD into."
   type        = string
@@ -39,12 +27,6 @@ variable "argocd_namespace" {
 variable "platform_argocd_repository_url" {
   description = "Git repository URL containing the platform Argo CD base configuration."
   type        = string
-}
-
-variable "argocd_server_service_type" {
-  description = "Service type for Argo CD server (ClusterIP or LoadBalancer)."
-  type        = string
-  default     = "ClusterIP"
 }
 
 variable "argocd_github_app_id" {

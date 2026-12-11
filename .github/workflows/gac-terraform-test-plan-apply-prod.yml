@@ -28,6 +28,8 @@ jobs:
   terraform-test-and-plan:
     name: 'Terraform Test & Plan'
     runs-on: ubuntu-latest
+    outputs:
+      bootstrap_required: ${{ steps.detect-aks.outputs.bootstrap_required }}
     defaults:
       run:
         working-directory: infraascode
@@ -51,7 +53,7 @@ jobs:
 
       - name: 'Terraform Format Check'
         id: fmt
-        run: terraform fmt -check
+        run: terraform fmt -check -recursive
 
       - name: 'Terraform Init (Azure Storage State Backend)'
         id: init
@@ -63,21 +65,41 @@ jobs:
           TF_IN_AUTOMATION: 'true'
         run: terraform init -backend-config="env/${{ env.TF_ENV }}/backend.hcl"
 
-      - name: 'Install kubelogin'
-        uses: azure/use-kubelogin@v1
-
-      - name: 'Configure AKS kubeconfig for Argo CD provider'
+      - name: 'Detect AKS cluster'
+        id: detect-aks
         env:
           ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
           ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
           ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
           ARM_USE_OIDC: true
         run: |
-          az aks get-credentials \
-            --resource-group "$(terraform output -raw resource_group_bu_shared_name)" \
-            --name "$(terraform output -raw aks_cluster_name)" \
-            --overwrite-existing
-          kubelogin convert-kubeconfig -l azurecli
+          cluster_name="$(sed -nE 's/^aks_cluster_name[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' "env/${TF_ENV}/terraform.tfvars")"
+          resource_group_name="$(sed -nE 's/^resource_group_bu_shared_name[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' "env/${TF_ENV}/terraform.tfvars")"
+          if [[ -z "$cluster_name" || -z "$resource_group_name" ]]; then
+            echo "Could not read the AKS cluster and resource group names from the environment tfvars." >&2
+            exit 1
+          fi
+
+          error_file="${RUNNER_TEMP}/aks-show-error"
+          if az aks show --resource-group "$resource_group_name" --name "$cluster_name" --output none 2>"$error_file"; then
+            extension_address="module.aks_platform.azurerm_kubernetes_cluster_extension.argocd"
+            if terraform state list | grep -Fxq "$extension_address"; then
+              echo "bootstrap_required=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "AKS exists but the Argo CD extension is not in Terraform state; this run will install the extension."
+              echo "bootstrap_required=true" >> "$GITHUB_OUTPUT"
+            fi
+          elif grep -qE 'ResourceNotFound|ResourceGroupNotFound' "$error_file"; then
+            echo "AKS cluster not found; this run will create AKS and install the Argo CD extension together."
+            echo "bootstrap_required=true" >> "$GITHUB_OUTPUT"
+          else
+            cat "$error_file" >&2
+            exit 1
+          fi
+
+      - name: 'Install kubelogin'
+        if: steps.detect-aks.outputs.bootstrap_required != 'true'
+        uses: azure/use-kubelogin@v1
 
       - name: 'Terraform Validate'
         run: terraform validate
@@ -93,8 +115,14 @@ jobs:
           TF_VAR_argocd_github_app_id: '0'
           TF_VAR_argocd_github_app_installation_id: '0'
           TF_VAR_argocd_github_app_private_key: 'PLAN-ONLY-NOT-A-VALID-PRIVATE-KEY'
+          BOOTSTRAP_REQUIRED: ${{ steps.detect-aks.outputs.bootstrap_required }}
         run: |
-          terraform plan -var-file="env/${{ env.TF_ENV }}/terraform.tfvars" -no-color > plan.out
+          if [[ "$BOOTSTRAP_REQUIRED" == "true" ]]; then
+            echo "Planning one apply that creates AKS and installs the Argo CD extension together."
+            terraform plan -target=module.aks_platform -var-file="env/${{ env.TF_ENV }}/terraform.tfvars" -no-color > plan.out
+          else
+            terraform plan -var-file="env/${{ env.TF_ENV }}/terraform.tfvars" -no-color > plan.out
+          fi
           cat plan.out
 
       - name: 'Format Plan Summary'
@@ -162,20 +190,8 @@ jobs:
         run: terraform init -backend-config="env/${{ env.TF_ENV }}/backend.hcl"
 
       - name: 'Install kubelogin'
+        if: needs.terraform-test-and-plan.outputs.bootstrap_required != 'true'
         uses: azure/use-kubelogin@v1
-
-      - name: 'Configure AKS kubeconfig for Argo CD provider'
-        env:
-          ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
-          ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
-          ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-          ARM_USE_OIDC: true
-        run: |
-          az aks get-credentials \
-            --resource-group "$(terraform output -raw resource_group_bu_shared_name)" \
-            --name "$(terraform output -raw aks_cluster_name)" \
-            --overwrite-existing
-          kubelogin convert-kubeconfig -l azurecli
 
       - name: 'Terraform Plan and Apply Approved Changes'
         id: apply
@@ -188,9 +204,15 @@ jobs:
           TF_VAR_argocd_github_app_id: ${{ secrets.ARGOCD_GITHUB_APP_ID }}
           TF_VAR_argocd_github_app_installation_id: ${{ secrets.ARGOCD_GITHUB_APP_INSTALLATION_ID }}
           TF_VAR_argocd_github_app_private_key: ${{ secrets.ARGOCD_GITHUB_APP_PRIVATE_KEY }}
+          BOOTSTRAP_REQUIRED: ${{ needs.terraform-test-and-plan.outputs.bootstrap_required }}
         run: |
           echo "Approver review completed. Creating and applying a fresh plan..."
-          terraform plan -var-file="env/${{ env.TF_ENV }}/terraform.tfvars" -no-color -out=tfplan > apply-plan.out
+          if [[ "$BOOTSTRAP_REQUIRED" == "true" ]]; then
+            echo "Applying the approved AKS and Argo CD extension bootstrap together. Run the workflow again only to deploy the remaining Kubernetes workloads."
+            terraform plan -target=module.aks_platform -var-file="env/${{ env.TF_ENV }}/terraform.tfvars" -no-color -out=tfplan > apply-plan.out
+          else
+            terraform plan -var-file="env/${{ env.TF_ENV }}/terraform.tfvars" -no-color -out=tfplan > apply-plan.out
+          fi
           cat apply-plan.out
           terraform apply -auto-approve tfplan
 

@@ -13,7 +13,7 @@ infraascode/
 ├── outputs.tf                 # Root outputs aggregating sub-module outputs
 ├── locals.tf                  # Standardized naming conventions and tags
 ├── version.tf                 # Terraform & provider version constraints
-├── provider.tf                # Configures azurerm, azapi, kubernetes, helm
+├── provider.tf                # Configures azurerm and kubernetes
 ├── terraform.tfvars.example   # Example variables template
 ├── env/                       # Environment-specific tfvars and backend configs
 │   ├── dev/
@@ -39,7 +39,7 @@ infraascode/
     │   ├── main.tf
     │   ├── variables.tf
     │   └── outputs.tf
-    └── kubernetes_workloads/  # Namespaces, Argo CD (Helm), and Cilium baseline policies
+    └── kubernetes_workloads/  # Namespaces, Argo CD configuration, and Cilium baseline policies
         ├── main.tf
         ├── variables.tf
         └── outputs.tf
@@ -78,8 +78,8 @@ Argo CD:
 | **AKS Cluster** | `Azure/avm-res-containerservice-managedcluster/azurerm` | `~> 0.3.0` | Managed Kubernetes with Cilium eBPF, Azure CNI Overlay, and Free control-plane tier |
 | **Key Vault** | `Azure/avm-res-keyvault-vault/azurerm` | `~> 0.9.0` | Secret store with RBAC auth and public endpoint |
 | **Azure Provider** | `hashicorp/azurerm` | `~> 4.35` | Core Azure resource lifecycle provider |
-| **Kubernetes / Helm** | `hashicorp/kubernetes` & `hashicorp/helm` | `~> 2.35` & `~> 2.17` | Deploys Argo CD Helm chart & Cilium baseline policies |
-| **Argo CD** | `argoproj-labs/argocd` | `~> 7.18` | Manages Argo CD projects, repositories, and BU applications through Kubernetes core mode |
+| **Kubernetes** | `hashicorp/kubernetes` | `~> 2.35` | Manages Kubernetes namespaces, Argo CD resources, and Cilium baseline policies |
+| **Argo CD** | AKS cluster extension `Microsoft.ArgoCD` | Azure-managed | Installs and upgrades Argo CD on the AKS cluster |
 
 ---
 
@@ -131,17 +131,18 @@ Argo CD:
 - Business-unit settings are grouped by key in `business_units` within each environment's tfvars. Each entry controls its namespace, Key Vault secrets, and Argo CD repository URL.
 
 ### 7. Argo CD Projects and Applications
-- Argo CD is installed by Helm; Terraform waits for the release to become ready before configuring Argo CD resources through the `argoproj-labs/argocd` provider.
+- Argo CD is installed and upgraded by the AKS cluster extension `Microsoft.ArgoCD`.
+- Terraform manages AppProjects and Applications with the Kubernetes provider and Argo CD CRDs. Repository credentials are Kubernetes Secrets labeled for Argo CD and use the configured GitHub App credentials.
 - Terraform creates a `platform-{environment}` namespace and a matching platform AppProject for the configured platform repository. The project is allowed to manage `CiliumClusterwideNetworkPolicy` cluster resources, but Terraform does not create a platform Application.
 - Terraform creates a separate AppProject and Application for each business unit.
 - Each project is limited to that unit's configured Git repository and environment namespace. Application paths are derived as `env/{environment}`, so dev and prod share a repository but deploy from different folders.
-- Project-scoped repository credentials are registered through the Argo CD provider using the GitHub App ID, installation ID, and PEM private key. The private-key variable is sensitive.
+- Project-scoped repository credentials are stored in Kubernetes Secrets using the GitHub App ID, installation ID, and PEM private key. The private-key variable is sensitive and, like all Terraform-managed Secret data, is stored in Terraform state.
 - Set each unit's actual repository URL in `business_units` in both environment tfvars. Applications are created without automated sync; enable sync in Argo CD only after reviewing the repository contents.
 - Set `platform_argocd_repository_url` in both environment tfvars to the actual platform base repository URL; the committed `REPLACE_WITH_PLATFORM_REPOSITORY` value is only a placeholder.
-- The Argo CD provider uses `core` mode and the current Azure AD-authenticated kubeconfig; no public Argo CD endpoint is required. The GitHub workflow retrieves user credentials and converts the kubeconfig with `kubelogin`.
+- No public Argo CD endpoint is required. The GitHub workflow uses `kubelogin` only after AKS exists and Terraform needs to manage Kubernetes resources; it does not fetch or convert a kubeconfig.
 
 ### 8. Argo CD Installation
-- Installed via the official Helm chart (`https://argoproj.github.io/argo-helm`) into an environment-specific namespace such as `argocd-dev` or `argocd-prod`.
+- Installed by the Azure-managed `Microsoft.ArgoCD` AKS cluster extension into the configured environment-specific namespace such as `argocd-dev` or `argocd-prod`.
 
 ### 9. Cost-optimized SKUs
 - ACR uses **Basic**, the eShop Azure SQL Database uses **Basic** (2 GB limit), and Key Vault uses **Standard**.
@@ -155,22 +156,17 @@ Argo CD:
 1. Azure CLI authenticated (`az login`) or GitHub OIDC credentials configured.
 2. An existing Azure Storage Account for Terraform remote state (configured in `env/{environment}/backend.hcl`).
 3. An existing Log Analytics Workspace ID.
-4. Helm CLI installed.
-5. `kubelogin` installed locally, plus a Microsoft Entra AKS administrator group. Replace `REPLACE_WITH_AKS_ADMIN_GROUP_OBJECT_ID` in each environment's tfvars with its object ID. The GitHub Actions Azure identity must belong to this group or have an appropriate Azure Kubernetes Service RBAC role.
-6. A Microsoft Entra DBA group, configured with `DBA_GROUP_NAME` and `DBA_GROUP_ID` in each environment's tfvars.
-7. A Git repository for each business unit, configured under `business_units`; the repository must contain an `env/dev` and/or `env/prod` folder.
-8. Configure the repository or `prod` GitHub Actions environment secrets `ARGOCD_GITHUB_APP_ID`, `ARGOCD_GITHUB_APP_INSTALLATION_ID`, and `ARGOCD_GITHUB_APP_PRIVATE_KEY`. The app installation must have read access to both private repositories.
-9. Restrict access to Terraform's remote state: the GitHub App private key is stored in Terraform state as well as the Kubernetes repository Secrets. The workflow avoids uploading a plan artifact containing the key and creates the real plan only in the approved apply job.
+4. `kubelogin` installed locally, plus a Microsoft Entra AKS administrator group. Replace `REPLACE_WITH_AKS_ADMIN_GROUP_OBJECT_ID` in each environment's tfvars with its object ID. The GitHub Actions Azure identity must belong to this group or have an appropriate Azure Kubernetes Service RBAC role.
+5. A Microsoft Entra DBA group, configured with `DBA_GROUP_NAME` and `DBA_GROUP_ID` in each environment's tfvars.
+6. A Git repository for each business unit, configured under `business_units`; the repository must contain an `env/dev` and/or `env/prod` folder.
+7. Configure the repository or `prod` GitHub Actions environment secrets `ARGOCD_GITHUB_APP_ID`, `ARGOCD_GITHUB_APP_INSTALLATION_ID`, and `ARGOCD_GITHUB_APP_PRIVATE_KEY`. The app installation must have read access to both private repositories.
+8. Restrict access to Terraform's remote state: the GitHub App private key is stored in Terraform state as well as the Kubernetes repository Secrets. The workflow avoids uploading a plan artifact containing the key and creates the real plan only in the approved apply job.
 
 ### Step 1: Initialize Terraform
-Navigate to the `infraascode` directory, populate Helm's chart repository cache, and initialize Terraform:
+Navigate to the `infraascode` directory and initialize Terraform:
 
 ```bash
 cd infraascode
-
-# Terraform's Helm provider uses the local repository cache when resolving chart dependencies.
-helm repo add argocd https://argoproj.github.io/argo-helm
-helm repo update
 
 # For Dev environment:
 terraform init -backend-config="env/dev/backend.hcl"
@@ -187,18 +183,15 @@ terraform fmt -check -recursive
 terraform validate
 ```
 
-For local plans/applies, initialize state first and set the current kubeconfig for the existing AKS cluster:
+For a brand-new deployment, bootstrap AKS and install the Argo CD extension together in one Terraform apply. This step only uses the Azure provider and does not require `kubelogin` or an existing kubeconfig:
 
 ```bash
-az aks get-credentials \
-  --resource-group "$(terraform output -raw resource_group_bu_shared_name)" \
-  --name "$(terraform output -raw aks_cluster_name)" \
-  --overwrite-existing
-kubelogin convert-kubeconfig -l azurecli
+terraform apply -target=module.aks_platform -var-file="env/dev/terraform.tfvars"
 ```
 
-The Argo CD provider requires access to the cluster and installed Argo CD CRDs; Helm is configured to wait for installation readiness before project or application resources are managed.
-For a brand-new deployment, bootstrap the AKS platform first, retrieve its kubeconfig, then run a full plan/apply. The Argo CD provider's core mode requires a kubeconfig for the target cluster.
+That single apply creates the AKS cluster and the `Microsoft.ArgoCD` extension. Terraform's Kubernetes provider authenticates with `kubelogin`; its `kubernetes_manifest` resources need the Argo CD CRDs installed to discover their schemas during planning, so run a later full plan/apply for namespaces, projects, and applications. The GitHub workflow follows these two phases automatically; the second run is not needed to install Argo CD.
+
+For an existing environment previously managed by the Helm release and Argo CD provider, treat this as a state migration: back up remote state, retire the old provider-managed resources while their provider configuration is still available, and remove the old Helm installation before creating the extension. Review the migration plan carefully; Argo CD may be interrupted during the handoff.
 
 ### Step 3: Generate Execution Plan
 Run `terraform plan` specifying the target environment's variable file:

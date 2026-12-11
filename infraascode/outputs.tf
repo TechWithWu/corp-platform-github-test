@@ -196,9 +196,9 @@ output "argocd_namespace" {
   value       = module.kubernetes_workloads.argocd_namespace
 }
 
-output "argocd_chart_version" {
-  description = "Version of the installed Argo CD Helm chart."
-  value       = module.kubernetes_workloads.argocd_chart_version
+output "argocd_extension_version" {
+  description = "Version of the Argo CD AKS cluster extension."
+  value       = module.aks_platform.argocd_extension_version
 }
 
 output "namespace_bu_supply" {

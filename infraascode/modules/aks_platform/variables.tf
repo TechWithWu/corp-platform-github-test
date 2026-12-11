@@ -29,6 +29,17 @@ variable "aks_cluster_name" {
   type        = string
 }
 
+variable "argocd_namespace" {
+  description = "Namespace where the Argo CD cluster extension is installed."
+  type        = string
+}
+
+variable "argocd_server_service_type" {
+  description = "Kubernetes service type for the Argo CD server."
+  type        = string
+  default     = "ClusterIP"
+}
+
 variable "aks_admin_group_object_id" {
   description = "Microsoft Entra security group object ID granted AKS administrator access."
   type        = string

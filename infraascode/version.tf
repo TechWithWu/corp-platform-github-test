@@ -1,6 +1,6 @@
 ###############################################################################
 # Terraform & Provider Version Requirements
-# Pins Terraform CLI, Azure providers, and Kubernetes/Helm providers
+# Pins Terraform CLI, Azure, and Kubernetes providers
 ###############################################################################
 
 terraform {
@@ -26,14 +26,5 @@ terraform {
       version = "~> 2.35"
     }
 
-    helm = {
-      source  = "hashicorp/helm"
-      version = "~> 2.17"
-    }
-
-    argocd = {
-      source  = "argoproj-labs/argocd"
-      version = "~> 7.18"
-    }
   }
 }

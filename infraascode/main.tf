@@ -48,6 +48,8 @@ module "aks_platform" {
   acr_name                            = local.acr_name
   acr_sku                             = var.acr_sku
   aks_cluster_name                    = var.aks_cluster_name
+  argocd_namespace                    = var.argocd_namespace
+  argocd_server_service_type          = var.argocd_server_service_type
   aks_admin_group_object_id           = var.aks_admin_group_object_id
   aks_dns_prefix                      = local.aks_dns_prefix
   aks_kubernetes_version              = var.aks_kubernetes_version
@@ -110,7 +112,7 @@ module "corp_bu_supply" {
 
 ###############################################################################
 # 5. Kubernetes Workloads Sub-Module
-# Deploys Argo CD via Helm and enforces Cilium baseline Network Policies
+# Configures Argo CD resources and enforces Cilium baseline Network Policies
 ###############################################################################
 
 module "kubernetes_workloads" {
@@ -118,19 +120,11 @@ module "kubernetes_workloads" {
 
   environment                       = var.environment
   business_units                    = var.business_units
-  argocd_helm_chart_version         = var.argocd_helm_chart_version
   argocd_namespace                  = var.argocd_namespace
-  argocd_server_service_type        = var.argocd_server_service_type
   platform_argocd_repository_url    = var.platform_argocd_repository_url
   argocd_github_app_id              = var.argocd_github_app_id
   argocd_github_app_installation_id = var.argocd_github_app_installation_id
   argocd_github_app_private_key     = var.argocd_github_app_private_key
-
-  providers = {
-    argocd     = argocd
-    helm       = helm
-    kubernetes = kubernetes
-  }
 
   depends_on = [module.aks_platform]
 }

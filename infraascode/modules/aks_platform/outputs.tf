@@ -19,6 +19,11 @@ output "aks_cluster_id" {
   value       = module.aks.resource_id
 }
 
+output "argocd_extension_version" {
+  description = "Version of the installed Argo CD AKS cluster extension."
+  value       = azurerm_kubernetes_cluster_extension.argocd.current_version
+}
+
 output "oidc_issuer_url" {
   description = "OIDC issuer URL used by federated workload identities."
   value       = module.aks.oidc_issuer_url

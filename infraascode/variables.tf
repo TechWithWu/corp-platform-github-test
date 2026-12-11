@@ -229,14 +229,8 @@ variable "DBA_GROUP_ID" {
 # Argo CD Variables
 ###############################################################################
 
-variable "argocd_helm_chart_version" {
-  description = "Version of the official Argo CD Helm chart to install."
-  type        = string
-  default     = "10.20.4"
-}
-
 variable "argocd_namespace" {
-  description = "Environment-specific Kubernetes namespace to install Argo CD into."
+  description = "Environment-specific Kubernetes namespace for the Argo CD extension."
   type        = string
 
   validation {
@@ -256,7 +250,7 @@ variable "platform_argocd_repository_url" {
 }
 
 variable "argocd_server_service_type" {
-  description = "Kubernetes service type for the Argo CD server (e.g. ClusterIP or LoadBalancer)."
+  description = "Kubernetes service type for the Argo CD server."
   type        = string
   default     = "ClusterIP"
 }
