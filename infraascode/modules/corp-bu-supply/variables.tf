@@ -39,6 +39,11 @@ variable "kubernetes_namespace" {
   type        = string
 }
 
+variable "current_context_user_object_id" {
+  description = "Object ID of the current Azure CLI user."
+  type        = string
+}
+
 variable "existing_log_analytics_workspace_id" {
   description = "Resource ID of the existing Azure Log Analytics Workspace for diagnostics."
   type        = string

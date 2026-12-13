@@ -89,11 +89,12 @@ Kubernetes namespaces:
 ### 1. Identity & Access
 - **ACR Image Pulls**: The AKS kubelet managed identity is granted the Azure built-in `AcrPull` role on the registry without static admin credentials. This role assignment is the supported ACR integration; Azure Service Connector does not support ACR as a target service.
 - **Business-unit workload identity**: Each BU has its own user-assigned identity and OIDC federated credential. Key Vault access is granted with the `Key Vault Secrets User` data-plane role scoped to that BU's vault.
+- **Terraform Key Vault access**: The current Azure CLI user receives `Key Vault Secrets Officer` and `Key Vault Crypto Officer` on the eShop and supply vaults to manage secrets and keys. The Terraform identity needs permission to create role assignments.
 - **AKS access**: Local Kubernetes accounts are disabled. Terraform creates the Microsoft Entra admin group and namespace access groups, with Azure RBAC enabled for Kubernetes authorization. Terraform operators must authenticate through Azure CLI and `kubelogin`.
 
 ### 2. Network and Service Access
 - The VNet and `subnet_bu_shared` are retained for AKS nodes; eShop resources use their public Azure service endpoints.
-- Key Vault and eShop SQL use public endpoints without VNet access restrictions. The eShop SQL firewall permits all public IPv4 addresses; restrict this rule to trusted client ranges before production use.
+- Key Vault public endpoints allow public network traffic; secret access remains controlled by Entra RBAC. eShop SQL also uses a public endpoint, and its firewall permits all public IPv4 addresses; restrict this rule to trusted client ranges before production use.
 - Cilium policies on AKS provide the workload-level namespace and port controls described below.
 
 ### 3. Observability (Existing Resources Only)
@@ -114,7 +115,7 @@ Kubernetes namespaces:
 - AKS enables the OIDC issuer, workload identity, and the Key Vault Secrets Store CSI add-on with secret rotation.
 - The `aks_platform` module creates a shared Key Vault and grants the AKS Key Vault Secrets Provider managed identity the `Key Vault Secrets User` role. This is passwordless; use a `SecretProviderClass` in `argocd_namespace` to mount selected vault secrets into Argo CD pods. No secret values or mount definitions are created by default.
 - Each business unit module creates a user-assigned managed identity, federated credential bound to its namespace's `workload-identity` service account, and a `Key Vault Secrets User` role assignment scoped only to that unit's vault.
-- The eShop Key Vault stores `sql-connection-string-{environment}` with `Authentication=Active Directory Default`; it contains no SQL username or password. The eShop workload identity has read access to retrieve it. The Terraform execution identity must have Key Vault Secrets Officer access to create this secret.
+- The eShop Key Vault stores `sql-connection-string-{environment}` with `Authentication=Active Directory Default`; it contains no SQL username or password. The eShop workload identity has read access to retrieve it.
 - Terraform exposes the secret's name as `sql_connection_string_secret_name`; it does not expose the connection string value.
 - eShop applications authenticate to Azure SQL using the federated identity to request a token for `https://database.windows.net/`. Create a contained database user, then grant only the needed database roles. Run against the eShop database as its Entra administrator:
 

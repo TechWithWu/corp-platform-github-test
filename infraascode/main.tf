@@ -135,6 +135,7 @@ module "corp_bu_eshop" {
   environment_suffix                  = local.shared_environment_suffix
   aks_oidc_issuer_url                 = module.aks_platform.oidc_issuer_url
   kubernetes_namespace                = var.business_units["eshop"].namespace
+  current_context_user_object_id      = data.azuread_client_config.current.object_id
   existing_log_analytics_workspace_id = var.existing_log_analytics_workspace_id
   tags                                = local.tags
 
@@ -155,6 +156,7 @@ module "corp_bu_supply" {
   environment                         = var.environment
   aks_oidc_issuer_url                 = module.aks_platform.oidc_issuer_url
   kubernetes_namespace                = var.business_units["supply"].namespace
+  current_context_user_object_id      = data.azuread_client_config.current.object_id
   existing_log_analytics_workspace_id = var.existing_log_analytics_workspace_id
   tags                                = local.tags
 
