@@ -41,8 +41,8 @@ module "network" {
 
 ###############################################################################
 # 2. AKS Platform Sub-Module
-# Provisions rg_bu_shared, AVM Container Registry, AVM AKS (Azure CNI + Cilium),
-# and AcrPull RBAC assignment for passwordless image pulls
+# Provisions rg_bu_shared, AVM Container Registry, AKS, the shared Key Vault,
+# and passwordless image-pull and Key Vault access
 ###############################################################################
 
 module "aks_platform" {
@@ -52,6 +52,7 @@ module "aks_platform" {
   resource_group_name                 = var.resource_group_bu_shared_name
   resource_group_id                   = azurerm_resource_group.rg_bu_shared.id
   acr_name                            = local.acr_name
+  key_vault_name                      = local.aks_key_vault_name
   acr_sku                             = var.acr_sku
   aks_cluster_name                    = var.aks_cluster_name
   argocd_namespace                    = local.argocd_namespace

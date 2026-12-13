@@ -27,7 +27,7 @@ infraascode/
     │   ├── main.tf
     │   ├── variables.tf
     │   └── outputs.tf
-    ├── aks_platform/          # rg_bu_shared, AKS (AVM + Cilium), ACR (AVM), AcrPull access
+    ├── aks_platform/          # AKS, ACR, shared Key Vault, and passwordless access
     │   ├── main.tf
     │   ├── variables.tf
     │   └── outputs.tf
@@ -54,6 +54,7 @@ rg_bu_shared:
   VNet/subnet_bu_shared -> AKS (Azure CNI Overlay + AKS-managed Cilium)
                            Argo CD and workload namespaces
   ACR <- AKS kubelet identity (AcrPull)
+  Shared Key Vault <- AKS Key Vault Secrets Provider identity
 
 rg_bu_eshop:
   Key Vault and Azure SQL on public service endpoints
@@ -111,6 +112,7 @@ Kubernetes namespaces:
 
 ### 5. Key Vault CSI and Workload Identity
 - AKS enables the OIDC issuer, workload identity, and the Key Vault Secrets Store CSI add-on with secret rotation.
+- The `aks_platform` module creates a shared Key Vault and grants the AKS Key Vault Secrets Provider managed identity the `Key Vault Secrets User` role. This is passwordless; use a `SecretProviderClass` in `argocd_namespace` to mount selected vault secrets into Argo CD pods. No secret values or mount definitions are created by default.
 - Each business unit module creates a user-assigned managed identity, federated credential bound to its namespace's `workload-identity` service account, and a `Key Vault Secrets User` role assignment scoped only to that unit's vault.
 - The eShop Key Vault stores `sql-connection-string-{environment}` with `Authentication=Active Directory Default`; it contains no SQL username or password. The eShop workload identity has read access to retrieve it. The Terraform execution identity must have Key Vault Secrets Officer access to create this secret.
 - Terraform exposes the secret's name as `sql_connection_string_secret_name`; it does not expose the connection string value.

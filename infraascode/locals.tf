@@ -40,6 +40,7 @@ locals {
 
   # Globally unique names for Azure PaaS services (ACR, Key Vault, Azure SQL)
   acr_name              = "cr${local.org_clean}${local.shared_environment_suffix}${random_id.unique.hex}"
+  aks_key_vault_name    = "kvaks${substr(local.org_clean, 0, 3)}${local.shared_environment_suffix}${random_id.unique.hex}"
   key_vault_name        = "kv-eshop-${lower(var.environment)}-${random_id.unique.hex}"
   sql_server_name       = "sql-eshop-${lower(var.environment)}-${random_id.unique.hex}"
   sql_database_name     = "sqldb-eshop-${lower(var.environment)}"

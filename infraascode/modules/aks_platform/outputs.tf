@@ -59,3 +59,23 @@ output "acr_login_server" {
   description = "Login server endpoint for the Azure Container Registry."
   value       = try(module.container_registry.login_server, "${var.acr_name}.azurecr.io")
 }
+
+output "key_vault_name" {
+  description = "Name of the shared AKS Key Vault."
+  value       = var.key_vault_name
+}
+
+output "key_vault_id" {
+  description = "Resource ID of the shared AKS Key Vault."
+  value       = module.key_vault.resource_id
+}
+
+output "key_vault_uri" {
+  description = "URI of the shared AKS Key Vault."
+  value       = try(module.key_vault.vault_uri, "https://${var.key_vault_name}.vault.azure.net/")
+}
+
+output "key_vault_secrets_provider_object_id" {
+  description = "Object ID of the AKS Key Vault Secrets Provider managed identity."
+  value       = module.aks.key_vault_secrets_provider_object_id
+}

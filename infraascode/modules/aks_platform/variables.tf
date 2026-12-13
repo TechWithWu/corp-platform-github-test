@@ -18,6 +18,11 @@ variable "acr_name" {
   type        = string
 }
 
+variable "key_vault_name" {
+  description = "Globally unique name for the shared AKS Key Vault."
+  type        = string
+}
+
 variable "acr_sku" {
   description = "SKU for the Azure Container Registry."
   type        = string

@@ -130,6 +130,26 @@ output "aks_kubelet_identity_object_id" {
   value       = module.aks_platform.aks_kubelet_identity_object_id
 }
 
+output "aks_key_vault_name" {
+  description = "Name of the shared AKS Key Vault."
+  value       = module.aks_platform.key_vault_name
+}
+
+output "aks_key_vault_id" {
+  description = "Resource ID of the shared AKS Key Vault."
+  value       = module.aks_platform.key_vault_id
+}
+
+output "aks_key_vault_uri" {
+  description = "URI of the shared AKS Key Vault."
+  value       = module.aks_platform.key_vault_uri
+}
+
+output "aks_key_vault_secrets_provider_object_id" {
+  description = "Object ID of the AKS Key Vault Secrets Provider managed identity."
+  value       = module.aks_platform.key_vault_secrets_provider_object_id
+}
+
 ###############################################################################
 # Azure Container Registry (ACR)
 ###############################################################################

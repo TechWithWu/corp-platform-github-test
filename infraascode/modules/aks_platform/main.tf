@@ -1,7 +1,6 @@
 ###############################################################################
 # AKS Platform Sub-Module
-# Provisions Resource Group rg_bu_shared, AVM ACR, AVM AKS (Cilium),
-# and AcrPull RBAC assignment for passwordless image pulls
+# Provisions rg_bu_shared, AVM ACR, AKS, the shared Key Vault, and access roles
 ###############################################################################
 
 # 1. Azure Container Registry (AVM Module)
@@ -84,6 +83,31 @@ module "aks" {
   } : {}
 
   tags = var.tags
+}
+
+data "azurerm_client_config" "current" {}
+
+module "key_vault" {
+  source  = "Azure/avm-res-keyvault-vault/azurerm"
+  version = "~> 0.9.0"
+
+  name                           = var.key_vault_name
+  resource_group_name            = var.resource_group_name
+  location                       = var.location
+  tenant_id                      = data.azurerm_client_config.current.tenant_id
+  sku_name                       = "standard"
+  legacy_access_policies_enabled = false
+  purge_protection_enabled       = false
+  soft_delete_retention_days     = 7
+  tags                           = var.tags
+}
+
+resource "azurerm_role_assignment" "aks_key_vault_secrets_user" {
+  scope                            = module.key_vault.resource_id
+  role_definition_name             = "Key Vault Secrets User"
+  principal_id                     = module.aks.key_vault_secrets_provider_object_id
+  principal_type                   = "ServicePrincipal"
+  skip_service_principal_aad_check = true
 }
 
 # Install and manage Argo CD through the AKS cluster extension.
