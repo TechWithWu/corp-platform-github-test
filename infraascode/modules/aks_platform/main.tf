@@ -67,9 +67,9 @@ module "aks" {
     name                 = "systempool"
     vm_size              = var.aks_system_vm_size
     node_count           = var.aks_system_node_count
-    min_count            = var.aks_system_node_min_count
-    max_count            = var.aks_system_node_max_count
-    auto_scaling_enabled = true
+    min_count            = var.aks_system_node_auto_scaling_enabled ? var.aks_system_node_min_count : null
+    max_count            = var.aks_system_node_auto_scaling_enabled ? var.aks_system_node_max_count : null
+    auto_scaling_enabled = var.aks_system_node_auto_scaling_enabled
     os_disk_size_gb      = 128
     vnet_subnet_id       = var.aks_subnet_id
   }

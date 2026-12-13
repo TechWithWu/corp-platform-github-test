@@ -172,6 +172,12 @@ variable "aks_system_node_count" {
   default     = 2
 }
 
+variable "aks_system_node_auto_scaling_enabled" {
+  description = "Whether autoscaling is enabled for the AKS system agent pool."
+  type        = bool
+  default     = false
+}
+
 variable "aks_system_node_min_count" {
   description = "Minimum node count for autoscaling in the system agent pool."
   type        = number
