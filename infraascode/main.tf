@@ -112,20 +112,14 @@ module "corp_bu_supply" {
 
 ###############################################################################
 # 5. Kubernetes Workloads Sub-Module
-# Configures Argo CD resources and enforces Cilium baseline Network Policies
+# Manages the configured Kubernetes namespaces
 ###############################################################################
 
 module "kubernetes_workloads" {
   source = "./modules/kubernetes_workloads"
 
-  environment                       = var.environment
-  business_units                    = var.business_units
-  argocd_namespace                  = local.argocd_namespace
-  platform_namespace                = local.platform_namespace
-  platform_argocd_repository_url    = var.platform_argocd_repository_url
-  argocd_github_app_id              = var.argocd_github_app_id
-  argocd_github_app_installation_id = var.argocd_github_app_installation_id
-  argocd_github_app_private_key     = var.argocd_github_app_private_key
+  environment           = var.environment
+  kubernetes_namespaces = var.kubernetes_namespaces
 
   depends_on = [module.aks_platform]
 }

@@ -99,8 +99,7 @@ variable "aks_admin_group_object_id" {
 variable "business_units" {
   description = "Environment-specific configuration keyed by business unit."
   type = map(object({
-    namespace             = string
-    argocd_repository_url = string
+    namespace = string
   }))
 
   validation {
@@ -112,12 +111,33 @@ variable "business_units" {
         for config in values(var.business_units) :
         length(config.namespace) <= 63 &&
         can(regex("^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", config.namespace)) &&
-        endswith(config.namespace, "-${var.environment}") &&
-        can(regex("^(https://|ssh://|git@)", config.argocd_repository_url))
+        endswith(config.namespace, "-${var.environment}")
       ]) &&
       var.business_units["eshop"].namespace != var.business_units["supply"].namespace
     )
-    error_message = "Configure exactly eshop and supply, with distinct valid Kubernetes namespaces and valid Git repository URLs."
+    error_message = "Configure exactly eshop and supply with distinct valid Kubernetes namespace names."
+  }
+}
+
+variable "kubernetes_namespaces" {
+  description = "Environment-specific list of Kubernetes namespaces to manage."
+  type        = list(string)
+
+  validation {
+    condition = (
+      length(var.kubernetes_namespaces) == length(toset(var.kubernetes_namespaces)) &&
+      alltrue([
+        for namespace in var.kubernetes_namespaces :
+        length(namespace) <= 63 &&
+        can(regex("^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", namespace)) &&
+        endswith(namespace, "-${var.environment}")
+      ]) &&
+      alltrue([
+        for config in values(var.business_units) :
+        contains(var.kubernetes_namespaces, config.namespace)
+      ])
+    )
+    error_message = "kubernetes_namespaces must contain unique valid namespace names for the selected environment and include every business-unit namespace."
   }
 }
 
@@ -229,49 +249,8 @@ variable "DBA_GROUP_ID" {
 # Argo CD Variables
 ###############################################################################
 
-variable "platform_argocd_repository_url" {
-  description = "Git repository URL containing the shared platform Argo CD base configuration."
-  type        = string
-
-  validation {
-    condition     = can(regex("^(https://|ssh://|git@)", var.platform_argocd_repository_url))
-    error_message = "platform_argocd_repository_url must be a valid HTTPS or SSH Git repository URL."
-  }
-}
-
 variable "argocd_server_service_type" {
   description = "Kubernetes service type for the Argo CD server."
   type        = string
   default     = "ClusterIP"
-}
-
-variable "argocd_github_app_id" {
-  description = "GitHub App ID used by Argo CD to authenticate to business-unit repositories."
-  type        = string
-
-  validation {
-    condition     = can(regex("^[0-9]+$", var.argocd_github_app_id))
-    error_message = "argocd_github_app_id must be a numeric GitHub App ID."
-  }
-}
-
-variable "argocd_github_app_installation_id" {
-  description = "GitHub App installation ID used by Argo CD to authenticate to business-unit repositories."
-  type        = string
-
-  validation {
-    condition     = can(regex("^[0-9]+$", var.argocd_github_app_installation_id))
-    error_message = "argocd_github_app_installation_id must be a numeric installation ID."
-  }
-}
-
-variable "argocd_github_app_private_key" {
-  description = "PEM private key for the GitHub App used by Argo CD."
-  type        = string
-  sensitive   = true
-
-  validation {
-    condition     = nonsensitive(length(trimspace(var.argocd_github_app_private_key)) > 0)
-    error_message = "argocd_github_app_private_key must not be empty."
-  }
 }

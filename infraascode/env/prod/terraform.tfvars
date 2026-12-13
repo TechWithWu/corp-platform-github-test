@@ -15,14 +15,13 @@ resource_group_bu_supply_name = "rg-bu-supply-prod"
 
 business_units = {
   eshop = {
-    namespace             = "corp-bu-eshop-prod"
-    argocd_repository_url = "https://github.com/TechWithWu/appproject-eshop.git"
-  }
-  supply = {
-    namespace             = "corp-bu-supply-prod"
-    argocd_repository_url = "https://github.com/TechWithWu/appproject-supply.git"
+    namespace = "platform-prod"
   }
 }
+
+kubernetes_namespaces = [
+  "platform-prod",
+]
 
 # Network CIDRs
 vnet_address_space        = ["10.100.0.0/16"]
@@ -51,5 +50,4 @@ DBA_GROUP_NAME   = "SQL DBA GROUP"
 DBA_GROUP_ID     = "e526c06e-7352-4a6d-bddd-701a42a4dac1"
 
 # Argo CD Configuration
-argocd_server_service_type     = "ClusterIP"
-platform_argocd_repository_url = "https://github.com/TechWithWu/REPLACE_WITH_PLATFORM_REPOSITORY.git"
+argocd_server_service_type = "ClusterIP"

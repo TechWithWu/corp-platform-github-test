@@ -39,7 +39,7 @@ infraascode/
     │   ├── main.tf
     │   ├── variables.tf
     │   └── outputs.tf
-    └── kubernetes_workloads/  # Namespaces, Argo CD configuration, and Cilium baseline policies
+    └── kubernetes_workloads/  # Configurable Kubernetes namespaces
         ├── main.tf
         ├── variables.tf
         └── outputs.tf
@@ -62,9 +62,8 @@ rg_bu_eshop:
 rg_bu_supply:
   Key Vault and a supply-scoped workload identity in a separate resource group
 
-Argo CD:
-  One AppProject and Application per business unit
-  Each Application watches that unit's repository under env/{environment}
+Kubernetes namespaces:
+  Managed from the environment's configurable kubernetes_namespaces list
 ```
 
 ---
@@ -126,23 +125,22 @@ Argo CD:
 - Terraform outputs `workload_identity_*_name`, `workload_identity_*_client_id`, `workload_identity_*_principal_id`, and service account names. eShop SQL server endpoints are also available for application and database setup. The SQL role statements are examples; adjust them to the application's least-privilege needs.
 
 ### 6. Environment-specific names
-- Resource group, VNet, subnet, Key Vault, SQL, workload identity, and business-unit namespace names end in the environment (`dev` or `prod`). The shared platform and Argo CD namespaces use the environment tier suffix: `platform-nonprod` / `argocd-nonprod` outside production and `platform-prod` / `argocd-prod` in production.
+- Resource group, VNet, subnet, Key Vault, SQL, workload identity, and business-unit namespace names end in the environment (`dev` or `prod`). The Argo CD namespace uses the environment tier suffix: `argocd-nonprod` outside production and `argocd-prod` in production.
 - The AKS cluster and shared ACR instead use the shared suffix `nonprod` for dev and `prod` for prod. For example, dev uses `corp-bu-shared-nonprod`, while its Kubernetes namespaces are `corp-bu-supply-dev` and `corp-bu-eshop-dev`.
-- Business-unit settings are grouped by key in `business_units` within each environment's tfvars. Each entry controls its namespace, Key Vault secrets, and Argo CD repository URL.
+- Business-unit settings are grouped by key in `business_units` within each environment's tfvars. Each entry controls its namespace and Key Vault secrets.
 
-### 7. Argo CD Projects and Applications
-- Argo CD is installed and upgraded by the AKS cluster extension `Microsoft.ArgoCD`.
-- Terraform manages AppProjects and Applications with the Kubernetes provider and Argo CD CRDs. Repository credentials are Kubernetes Secrets labeled for Argo CD and use the configured GitHub App credentials.
-- Terraform creates a `platform-{environment}` namespace and a matching platform AppProject for the configured platform repository. The project is allowed to manage `CiliumClusterwideNetworkPolicy` cluster resources, but Terraform does not create a platform Application.
-- Terraform creates a separate AppProject and Application for each business unit.
-- Each project is limited to that unit's configured Git repository and environment namespace. Application paths are derived as `env/{environment}`, so dev and prod share a repository but deploy from different folders.
-- Project-scoped repository credentials are stored in Kubernetes Secrets using the GitHub App ID, installation ID, and PEM private key. The private-key variable is sensitive and, like all Terraform-managed Secret data, is stored in Terraform state.
-- Set each unit's actual repository URL in `business_units` in both environment tfvars. Applications are created without automated sync; enable sync in Argo CD only after reviewing the repository contents.
-- Set `platform_argocd_repository_url` in both environment tfvars to the actual platform base repository URL; the committed `REPLACE_WITH_PLATFORM_REPOSITORY` value is only a placeholder.
-- No public Argo CD endpoint is required. The GitHub workflow uses `kubelogin` only after AKS exists and Terraform needs to manage Kubernetes resources; it does not fetch or convert a kubeconfig.
+### 7. Kubernetes Namespaces
+- Terraform creates every namespace listed in `kubernetes_namespaces` in the selected environment's tfvars. Add or remove entries in that list to control the namespaces Terraform manages.
+- Each namespace name must be unique, valid for Kubernetes, and end with the selected environment. The list must include the namespaces configured for eShop and supply in `business_units`.
+- Namespace resources are keyed by name in Terraform state. When migrating from the previous fixed resource addresses, move each existing namespace state entry to its name-keyed address before applying to avoid replacing namespaces. For example:
+  ```bash
+  terraform state mv 'module.kubernetes_workloads.kubernetes_namespace.bu_eshop' 'module.kubernetes_workloads.kubernetes_namespace.workload["corp-bu-eshop-dev"]'
+  ```
 
 ### 8. Argo CD Installation
-- Installed by the Azure-managed `Microsoft.ArgoCD` AKS cluster extension into the configured environment-specific namespace such as `argocd-dev` or `argocd-prod`.
+- Argo CD is installed and upgraded by the AKS cluster extension `Microsoft.ArgoCD`.
+- The extension is installed into the environment-specific namespace such as `argocd-dev` or `argocd-prod`. Terraform does not manage Argo CD Applications or repository credentials.
+- No public Argo CD endpoint is required. The GitHub workflow uses `kubelogin` only after AKS exists and Terraform needs to manage Kubernetes namespaces; it does not fetch or convert a kubeconfig.
 
 ### 9. Cost-optimized SKUs
 - ACR uses **Basic**, the eShop Azure SQL Database uses **Basic** (2 GB limit), and Key Vault uses **Standard**.
@@ -158,9 +156,6 @@ Argo CD:
 3. An existing Log Analytics Workspace ID.
 4. `kubelogin` installed locally, plus a Microsoft Entra AKS administrator group. Replace `REPLACE_WITH_AKS_ADMIN_GROUP_OBJECT_ID` in each environment's tfvars with its object ID. The GitHub Actions Azure identity must belong to this group or have an appropriate Azure Kubernetes Service RBAC role.
 5. A Microsoft Entra DBA group, configured with `DBA_GROUP_NAME` and `DBA_GROUP_ID` in each environment's tfvars.
-6. A Git repository for each business unit, configured under `business_units`; the repository must contain an `env/dev` and/or `env/prod` folder.
-7. Configure the repository or `prod` GitHub Actions environment secrets `ARGOCD_GITHUB_APP_ID`, `ARGOCD_GITHUB_APP_INSTALLATION_ID`, and `ARGOCD_GITHUB_APP_PRIVATE_KEY`. The app installation must have read access to both private repositories.
-8. Restrict access to Terraform's remote state: the GitHub App private key is stored in Terraform state as well as the Kubernetes repository Secrets. The workflow avoids uploading a plan artifact containing the key and creates the real plan only in the approved apply job.
 
 ### Step 1: Initialize Terraform
 Navigate to the `infraascode` directory and initialize Terraform:
@@ -189,7 +184,7 @@ For a brand-new deployment, bootstrap AKS and install the Argo CD extension toge
 terraform apply -target=module.aks_platform -var-file="env/dev/terraform.tfvars"
 ```
 
-That single apply creates the AKS cluster and the `Microsoft.ArgoCD` extension. Terraform's Kubernetes provider authenticates with `kubelogin`; its `kubernetes_manifest` resources need the Argo CD CRDs installed to discover their schemas during planning, so run a later full plan/apply for namespaces, projects, and applications. The GitHub workflow follows these two phases automatically; the second run is not needed to install Argo CD.
+That single apply creates the AKS cluster and the `Microsoft.ArgoCD` extension. Terraform's Kubernetes provider authenticates with `kubelogin`; run a later full plan/apply to create the namespaces from `kubernetes_namespaces`. The GitHub workflow follows these two phases automatically; the second run is not needed to install Argo CD.
 
 For an existing environment previously managed by the Helm release and Argo CD provider, treat this as a state migration: back up remote state, retire the old provider-managed resources while their provider configuration is still available, and remove the old Helm installation before creating the extension. Review the migration plan carefully; Argo CD may be interrupted during the handoff.
 

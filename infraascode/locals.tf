@@ -6,7 +6,6 @@
 locals {
   is_production             = lower(var.environment) == "prod"
   shared_environment_suffix = local.is_production ? "prod" : "nonprod"
-  platform_namespace        = "platform-${local.shared_environment_suffix}"
   argocd_namespace          = "argocd-${local.shared_environment_suffix}"
 
   # Normalized organization string

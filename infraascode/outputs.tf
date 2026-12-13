@@ -193,7 +193,7 @@ output "key_vault_supply_id" {
 
 output "argocd_namespace" {
   description = "Kubernetes namespace where Argo CD is installed."
-  value       = module.kubernetes_workloads.argocd_namespace
+  value       = local.argocd_namespace
 }
 
 output "argocd_extension_version" {
@@ -203,15 +203,10 @@ output "argocd_extension_version" {
 
 output "namespace_bu_supply" {
   description = "Configured name of the supply Kubernetes namespace."
-  value       = module.kubernetes_workloads.namespace_bu_supply
+  value       = module.kubernetes_workloads.kubernetes_namespaces[var.business_units["supply"].namespace]
 }
 
 output "namespace_bu_eshop" {
   description = "Configured name of the eShop Kubernetes namespace."
-  value       = module.kubernetes_workloads.namespace_bu_eshop
-}
-
-output "namespace_platform" {
-  description = "Configured name of the shared platform Kubernetes namespace."
-  value       = module.kubernetes_workloads.namespace_platform
+  value       = module.kubernetes_workloads.kubernetes_namespaces[var.business_units["eshop"].namespace]
 }
