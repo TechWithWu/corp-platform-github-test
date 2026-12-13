@@ -26,6 +26,7 @@ module "key_vault" {
   tenant_id                      = data.azurerm_client_config.current.tenant_id
   sku_name                       = "standard"
   legacy_access_policies_enabled = false
+  network_acls                   = null
   purge_protection_enabled       = false
   soft_delete_retention_days     = 7
 
