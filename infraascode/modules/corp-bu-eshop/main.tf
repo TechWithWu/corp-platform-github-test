@@ -9,6 +9,13 @@ data "azurerm_client_config" "current" {}
 locals {
   product_name           = "eshop-api"
   workload_identity_name = "id-corp-bu-eshop-${local.product_name}-${var.environment}"
+  dba_group_name         = "corp-bu-eshop-dba-${var.environment_suffix}"
+}
+
+resource "azuread_group" "dba" {
+  display_name     = local.dba_group_name
+  description      = "Database administrators for the eShop SQL server."
+  security_enabled = true
 }
 
 # 1. Resource Group for eShop
@@ -53,8 +60,8 @@ resource "azurerm_mssql_server" "sql_server" {
   public_network_access_enabled = true
 
   azuread_administrator {
-    login_username              = var.DBA_GROUP_NAME
-    object_id                   = var.DBA_GROUP_ID
+    login_username              = local.dba_group_name
+    object_id                   = azuread_group.dba.object_id
     azuread_authentication_only = true
   }
 

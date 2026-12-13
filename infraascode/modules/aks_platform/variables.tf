@@ -40,13 +40,13 @@ variable "argocd_server_service_type" {
   default     = "ClusterIP"
 }
 
-variable "aks_admin_group_object_id" {
+variable "admin_group_object_id" {
   description = "Microsoft Entra security group object ID granted AKS administrator access."
   type        = string
 
   validation {
-    condition     = can(regex("^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$", var.aks_admin_group_object_id))
-    error_message = "aks_admin_group_object_id must be a valid Microsoft Entra object ID (UUID)."
+    condition     = can(regex("^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$", var.admin_group_object_id))
+    error_message = "admin_group_object_id must be a valid Microsoft Entra object ID (UUID)."
   }
 }
 

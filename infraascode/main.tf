@@ -14,6 +14,12 @@ resource "azurerm_resource_group" "rg_bu_shared" {
   tags     = local.tags
 }
 
+resource "azuread_group" "aks_admin" {
+  display_name     = "${var.organization}-aks-admins-${local.shared_environment_suffix}"
+  description      = "AKS administrator group for ${var.aks_cluster_name}."
+  security_enabled = true
+}
+
 ###############################################################################
 # 1. Network Sub-Module
 # Provisions the AKS VNet and node subnet using AVM
@@ -50,7 +56,7 @@ module "aks_platform" {
   aks_cluster_name                    = var.aks_cluster_name
   argocd_namespace                    = local.argocd_namespace
   argocd_server_service_type          = var.argocd_server_service_type
-  aks_admin_group_object_id           = var.aks_admin_group_object_id
+  admin_group_object_id               = azuread_group.aks_admin.object_id
   aks_dns_prefix                      = local.aks_dns_prefix
   aks_kubernetes_version              = var.aks_kubernetes_version
   aks_subnet_id                       = module.network.subnet_bu_shared_id
@@ -63,6 +69,48 @@ module "aks_platform" {
   tags                                = local.tags
 
   depends_on = [module.network, azurerm_resource_group.rg_bu_shared]
+}
+
+resource "azurerm_role_assignment" "aks_admin_cluster_user" {
+  scope                = module.aks_platform.aks_cluster_id
+  role_definition_name = "Azure Kubernetes Service Cluster User Role"
+  principal_id         = azuread_group.aks_admin.object_id
+  principal_type       = "Group"
+}
+
+resource "azurerm_role_assignment" "aks_admin_cluster_admin" {
+  scope                = module.aks_platform.aks_cluster_id
+  role_definition_name = "Azure Kubernetes Service RBAC Cluster Admin"
+  principal_id         = azuread_group.aks_admin.object_id
+  principal_type       = "Group"
+}
+
+resource "azuread_group" "namespace_access" {
+  for_each = local.namespace_access_groups
+
+  display_name     = "${each.value.namespace}-${each.value.team}-${local.shared_environment_suffix}"
+  description      = "${title(each.value.team)} access group for the ${each.value.namespace} AKS namespace."
+  security_enabled = true
+}
+
+resource "azurerm_role_assignment" "namespace_cluster_user" {
+  for_each = local.namespace_access_groups
+
+  scope                = module.aks_platform.aks_cluster_id
+  role_definition_name = "Azure Kubernetes Service Cluster User Role"
+  principal_id         = azuread_group.namespace_access[each.key].object_id
+  principal_type       = "Group"
+}
+
+resource "azurerm_role_assignment" "namespace_access" {
+  for_each = local.namespace_access_groups
+
+  scope                = "${module.aks_platform.aks_cluster_id}/namespaces/${each.value.namespace}"
+  role_definition_name = each.value.aks_role
+  principal_id         = azuread_group.namespace_access[each.key].object_id
+  principal_type       = "Group"
+
+  depends_on = [module.kubernetes_workloads]
 }
 
 ###############################################################################
@@ -79,9 +127,8 @@ module "corp_bu_eshop" {
   sql_server_name                     = local.sql_server_name
   sql_database_name                   = local.sql_database_name
   sql_database_sku                    = var.sql_database_sku
-  DBA_GROUP_NAME                      = var.DBA_GROUP_NAME
-  DBA_GROUP_ID                        = var.DBA_GROUP_ID
   environment                         = var.environment
+  environment_suffix                  = local.shared_environment_suffix
   aks_oidc_issuer_url                 = module.aks_platform.oidc_issuer_url
   kubernetes_namespace                = var.business_units["eshop"].namespace
   existing_log_analytics_workspace_id = var.existing_log_analytics_workspace_id

@@ -95,6 +95,26 @@ output "aks_cluster_name" {
   value       = module.aks_platform.aks_cluster_name
 }
 
+output "aks_admin_group_id" {
+  description = "Object ID of the generated AKS administrator group."
+  value       = azuread_group.aks_admin.object_id
+}
+
+output "aks_admin_group_name" {
+  description = "Display name of the generated AKS administrator group."
+  value       = azuread_group.aks_admin.display_name
+}
+
+output "aks_namespace_access_groups" {
+  description = "Generated namespace access groups keyed by namespace and team."
+  value = {
+    for key, group in azuread_group.namespace_access : key => {
+      display_name = group.display_name
+      object_id    = group.object_id
+    }
+  }
+}
+
 output "aks_cluster_id" {
   description = "Resource ID of the AKS managed cluster."
   value       = module.aks_platform.aks_cluster_id
@@ -185,6 +205,16 @@ output "key_vault_supply_uri" {
 output "key_vault_supply_id" {
   description = "Resource ID of the supply Key Vault."
   value       = module.corp_bu_supply.key_vault_id
+}
+
+output "eshop_dba_group_id" {
+  description = "Object ID of the generated eShop SQL administrator group."
+  value       = module.corp_bu_eshop.dba_group_object_id
+}
+
+output "eshop_dba_group_name" {
+  description = "Display name of the generated eShop SQL administrator group."
+  value       = module.corp_bu_eshop.dba_group_name
 }
 
 ###############################################################################

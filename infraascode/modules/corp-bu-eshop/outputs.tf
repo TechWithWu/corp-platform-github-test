@@ -24,6 +24,16 @@ output "key_vault_uri" {
   value       = try(module.key_vault.vault_uri, "https://${var.key_vault_name}.vault.azure.net/")
 }
 
+output "dba_group_object_id" {
+  description = "Object ID of the Microsoft Entra group configured as the eShop SQL administrator."
+  value       = azuread_group.dba.object_id
+}
+
+output "dba_group_name" {
+  description = "Display name of the Microsoft Entra group configured as the eShop SQL administrator."
+  value       = local.dba_group_name
+}
+
 output "sql_server_name" {
   description = "Name of the Azure SQL Server."
   value       = azurerm_mssql_server.sql_server.name

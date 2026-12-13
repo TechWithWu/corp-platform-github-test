@@ -3,6 +3,9 @@ terraform {
     azurerm = {
       source = "hashicorp/azurerm"
     }
+    azuread = {
+      source = "hashicorp/azuread"
+    }
     kubernetes = {
       source = "hashicorp/kubernetes"
     }
@@ -34,16 +37,6 @@ variable "sql_database_name" {
   type        = string
 }
 
-variable "DBA_GROUP_NAME" {
-  description = "Microsoft Entra ID display name of the DBA group for Azure SQL Server."
-  type        = string
-}
-
-variable "DBA_GROUP_ID" {
-  description = "Microsoft Entra ID object ID of the DBA group for Azure SQL Server."
-  type        = string
-}
-
 variable "sql_database_sku" {
   description = "Performance SKU for the Azure SQL Database."
   type        = string
@@ -52,6 +45,11 @@ variable "sql_database_sku" {
 
 variable "environment" {
   description = "Deployment environment used to name the eShop workload identity."
+  type        = string
+}
+
+variable "environment_suffix" {
+  description = "Shared environment suffix used in generated group names."
   type        = string
 }
 

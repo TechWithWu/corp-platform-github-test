@@ -38,7 +38,7 @@ module "aks" {
   local_account_disabled = true
 
   azure_active_directory_role_based_access_control = {
-    admin_group_object_ids = [var.aks_admin_group_object_id]
+    admin_group_object_ids = [var.admin_group_object_id]
     azure_rbac_enabled     = true
   }
 

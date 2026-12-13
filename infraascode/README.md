@@ -77,7 +77,8 @@ Kubernetes namespaces:
 | **AKS Cluster** | `Azure/avm-res-containerservice-managedcluster/azurerm` | `~> 0.3.0` | Managed Kubernetes with Cilium eBPF, Azure CNI Overlay, and Free control-plane tier |
 | **Key Vault** | `Azure/avm-res-keyvault-vault/azurerm` | `~> 0.9.0` | Secret store with RBAC auth and public endpoint |
 | **Azure Provider** | `hashicorp/azurerm` | `~> 4.35` | Core Azure resource lifecycle provider |
-| **Kubernetes** | `hashicorp/kubernetes` | `~> 2.35` | Manages Kubernetes namespaces, Argo CD resources, and Cilium baseline policies |
+| **Microsoft Entra Provider** | `hashicorp/azuread` | `~> 3.0` | Creates the AKS access and eShop database administrator groups |
+| **Kubernetes** | `hashicorp/kubernetes` | `~> 2.35` | Manages configured Kubernetes namespaces |
 | **Argo CD** | AKS cluster extension `Microsoft.ArgoCD` | Azure-managed | Installs and upgrades Argo CD on the AKS cluster |
 
 ---
@@ -87,7 +88,7 @@ Kubernetes namespaces:
 ### 1. Identity & Access
 - **ACR Image Pulls**: The AKS kubelet managed identity is granted the Azure built-in `AcrPull` role on the registry without static admin credentials. This role assignment is the supported ACR integration; Azure Service Connector does not support ACR as a target service.
 - **Business-unit workload identity**: Each BU has its own user-assigned identity and OIDC federated credential. Key Vault access is granted with the `Key Vault Secrets User` data-plane role scoped to that BU's vault.
-- **AKS access**: Local Kubernetes accounts are disabled. The configured Microsoft Entra admin group receives AKS administrator access, with Azure RBAC enabled for Kubernetes authorization. Terraform operators must authenticate through Azure CLI and `kubelogin`.
+- **AKS access**: Local Kubernetes accounts are disabled. Terraform creates the Microsoft Entra admin group and namespace access groups, with Azure RBAC enabled for Kubernetes authorization. Terraform operators must authenticate through Azure CLI and `kubelogin`.
 
 ### 2. Network and Service Access
 - The VNet and `subnet_bu_shared` are retained for AKS nodes; eShop resources use their public Azure service endpoints.
@@ -132,6 +133,10 @@ Kubernetes namespaces:
 ### 7. Kubernetes Namespaces
 - Terraform creates every namespace listed in `kubernetes_namespaces` in the selected environment's tfvars. Add or remove entries in that list to control the namespaces Terraform manages.
 - Each namespace name must be unique, valid for Kubernetes, and end with the selected environment. The list must include the namespaces configured for eShop and supply in `business_units`.
+- Terraform creates a `${organization}-aks-admins-{nonprod|prod}` Entra security group and associates it with AKS administrator access, including **Azure Kubernetes Service RBAC Cluster Admin**. For every configured namespace, it also creates leader, developer, and QA security groups whose names end in `-nonprod` or `-prod`. Leaders receive **Azure Kubernetes Service RBAC Admin**, developers receive **Azure Kubernetes Service RBAC Writer**, and QA receives **Azure Kubernetes Service RBAC Reader**, each scoped to its namespace. Every generated group also receives **Azure Kubernetes Service Cluster User Role** on the cluster.
+- Group membership is not managed by Terraform. Add the appropriate users to the generated Entra groups; their names and object IDs are available in Terraform outputs.
+- The eShop SQL server's Entra administrator group (`corp-bu-eshop-dba-{nonprod|prod}`) is created automatically. Add database administrators to that group outside Terraform.
+- The Terraform identity needs Microsoft Graph permissions to create Entra groups (`Group.Create` and `Application.Read.All`, `User.Read.All`, or `Directory.Read.All`) and Azure permission to create role assignments at the AKS cluster scope.
 - Namespace resources are keyed by name in Terraform state. When migrating from the previous fixed resource addresses, move each existing namespace state entry to its name-keyed address before applying to avoid replacing namespaces. For example:
   ```bash
   terraform state mv 'module.kubernetes_workloads.kubernetes_namespace.bu_eshop' 'module.kubernetes_workloads.kubernetes_namespace.workload["corp-bu-eshop-dev"]'
@@ -154,8 +159,8 @@ Kubernetes namespaces:
 1. Azure CLI authenticated (`az login`) or GitHub OIDC credentials configured.
 2. An existing Azure Storage Account for Terraform remote state (configured in `env/{environment}/backend.hcl`).
 3. An existing Log Analytics Workspace ID.
-4. `kubelogin` installed locally, plus a Microsoft Entra AKS administrator group. Replace `REPLACE_WITH_AKS_ADMIN_GROUP_OBJECT_ID` in each environment's tfvars with its object ID. The GitHub Actions Azure identity must belong to this group or have an appropriate Azure Kubernetes Service RBAC role.
-5. A Microsoft Entra DBA group, configured with `DBA_GROUP_NAME` and `DBA_GROUP_ID` in each environment's tfvars.
+4. `kubelogin` installed locally. Terraform creates the AKS administrator, namespace access, and eShop database administrator groups.
+5. The Terraform identity must have the Microsoft Graph and Azure role assignment permissions described above. GitHub Actions uses its Azure OIDC identity for these operations.
 
 ### Step 1: Initialize Terraform
 Navigate to the `infraascode` directory and initialize Terraform:
@@ -178,13 +183,13 @@ terraform fmt -check -recursive
 terraform validate
 ```
 
-For a brand-new deployment, bootstrap AKS and install the Argo CD extension together in one Terraform apply. This step only uses the Azure provider and does not require `kubelogin` or an existing kubeconfig:
+For a brand-new deployment, bootstrap AKS and install the Argo CD extension together in one Terraform apply. This step creates the AKS administrator Entra group and uses the Azure and Entra providers, but does not require `kubelogin` or an existing kubeconfig:
 
 ```bash
 terraform apply -target=module.aks_platform -var-file="env/dev/terraform.tfvars"
 ```
 
-That single apply creates the AKS cluster and the `Microsoft.ArgoCD` extension. Terraform's Kubernetes provider authenticates with `kubelogin`; run a later full plan/apply to create the namespaces from `kubernetes_namespaces`. The GitHub workflow follows these two phases automatically; the second run is not needed to install Argo CD.
+That single apply creates the AKS cluster and the `Microsoft.ArgoCD` extension. Terraform's Kubernetes provider authenticates with `kubelogin`; run a later full plan/apply to create the namespaces, namespace access groups, and role assignments from `kubernetes_namespaces`. The GitHub workflow follows these two phases automatically; the second run is not needed to install Argo CD.
 
 For an existing environment previously managed by the Helm release and Argo CD provider, treat this as a state migration: back up remote state, retire the old provider-managed resources while their provider configuration is still available, and remove the old Helm installation before creating the extension. Review the migration plan carefully; Argo CD may be interrupted during the handoff.
 

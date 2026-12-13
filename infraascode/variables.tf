@@ -86,16 +86,6 @@ variable "aks_cluster_name" {
   }
 }
 
-variable "aks_admin_group_object_id" {
-  description = "Microsoft Entra security group object ID granted AKS administrator access."
-  type        = string
-
-  validation {
-    condition     = can(regex("^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$", var.aks_admin_group_object_id))
-    error_message = "aks_admin_group_object_id must be a valid Microsoft Entra object ID (UUID)."
-  }
-}
-
 variable "business_units" {
   description = "Environment-specific configuration keyed by business unit."
   type = map(object({
@@ -223,26 +213,6 @@ variable "sql_database_sku" {
   description = "Performance SKU for the eShop Azure SQL Database."
   type        = string
   default     = "Basic"
-}
-
-variable "DBA_GROUP_NAME" {
-  description = "Microsoft Entra ID display name of the DBA group for Azure SQL Server."
-  type        = string
-
-  validation {
-    condition     = length(trimspace(var.DBA_GROUP_NAME)) > 0
-    error_message = "DBA_GROUP_NAME must not be empty."
-  }
-}
-
-variable "DBA_GROUP_ID" {
-  description = "Microsoft Entra ID object ID of the DBA group for Azure SQL Server."
-  type        = string
-
-  validation {
-    condition     = can(regex("^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$", var.DBA_GROUP_ID))
-    error_message = "DBA_GROUP_ID must be a valid Microsoft Entra object ID (UUID)."
-  }
 }
 
 ###############################################################################

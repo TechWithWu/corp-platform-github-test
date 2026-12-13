@@ -1,6 +1,6 @@
 ###############################################################################
 # Providers Configuration
-# Configures Azure and Kubernetes providers
+# Configures Azure, Microsoft Entra ID, and Kubernetes providers
 ###############################################################################
 
 data "azurerm_client_config" "current" {}
@@ -16,6 +16,11 @@ provider "azurerm" {
     }
   }
   use_oidc = true
+}
+
+provider "azuread" {
+  tenant_id = data.azurerm_client_config.current.tenant_id
+  use_cli   = true
 }
 
 provider "kubernetes" {

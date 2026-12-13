@@ -1,6 +1,6 @@
 ###############################################################################
 # Terraform & Provider Version Requirements
-# Pins Terraform CLI, Azure, and Kubernetes providers
+# Pins Terraform CLI, Azure, Entra ID, and Kubernetes providers
 ###############################################################################
 
 terraform {
@@ -14,6 +14,11 @@ terraform {
     azurerm = {
       source  = "hashicorp/azurerm"
       version = "~> 4.35"
+    }
+
+    azuread = {
+      source  = "hashicorp/azuread"
+      version = "~> 3.0"
     }
 
     random = {

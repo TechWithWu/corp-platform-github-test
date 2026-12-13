@@ -8,6 +8,28 @@ locals {
   shared_environment_suffix = local.is_production ? "prod" : "nonprod"
   argocd_namespace          = "argocd-${local.shared_environment_suffix}"
 
+  namespace_access_groups = {
+    for group in flatten([
+      for namespace in var.kubernetes_namespaces : [
+        {
+          namespace = namespace
+          team      = "leader"
+          aks_role  = "Azure Kubernetes Service RBAC Admin"
+        },
+        {
+          namespace = namespace
+          team      = "developer"
+          aks_role  = "Azure Kubernetes Service RBAC Writer"
+        },
+        {
+          namespace = namespace
+          team      = "qa"
+          aks_role  = "Azure Kubernetes Service RBAC Reader"
+        },
+      ]
+    ]) : "${group.namespace}-${group.team}" => group
+  }
+
   # Normalized organization string
   org_clean = lower(replace(var.organization, "/[^a-zA-Z0-9]/", ""))
 
