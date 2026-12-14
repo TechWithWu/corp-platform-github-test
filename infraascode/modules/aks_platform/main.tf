@@ -130,6 +130,8 @@ resource "azurerm_kubernetes_cluster_extension" "argocd" {
     create = "60m"
     update = "60m"
   }
+
+  depends_on = [module.aks]
 }
 
 # Connect AKS managed Prometheus metrics to the existing Azure Monitor Workspace.

@@ -148,6 +148,8 @@ Kubernetes namespaces:
 ### 8. Argo CD Installation
 - Argo CD is installed and upgraded by the AKS cluster extension `Microsoft.ArgoCD`.
 - The extension is installed into the environment-specific namespace such as `argocd-dev` or `argocd-prod`. Terraform does not manage Argo CD Applications or repository credentials.
+- Terraform waits for the AKS module's post-create cluster update to finish before installing the extension, avoiding overlapping AKS control-plane operations.
+- If extension installation times out, inspect `kubectl get events -n <argocd-namespace> --sort-by=.lastTimestamp` and the extension's pods/logs; the timeout can also indicate a pod scheduling, image-pull, or readiness issue that requires cluster-side investigation.
 - No public Argo CD endpoint is required. The GitHub workflow uses `kubelogin` only after AKS exists and Terraform needs to manage Kubernetes namespaces; it does not fetch or convert a kubeconfig.
 
 ### 9. Cost-optimized SKUs
